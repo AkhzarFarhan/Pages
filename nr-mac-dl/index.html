@@ -228,7 +228,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
   <b>The NR MAC Downlink Field Guide</b>
   <button onclick="window.print()">Print book</button>
   <label><input type="checkbox" id="duplex" checked> Double-sided layout (mirror margins, chapters start on a right-hand page)</label>
-  <label><input type="checkbox" id="compact"> Compact (no blank pages: chapters start on the next page, left or right)</label>
+  <label><input type="checkbox" id="compact"> Compact (chapters start on the next page, left or right; only the back of the cover stays blank)</label>
   <span id="status">Typesetting…</span>
   <span class="hint">Print from Chrome or Edge: Paper <b>A4</b> · Margins <b>None</b> (or Default) · Scale <b>100% / Default</b> · tick <b>Background graphics</b> · for double-sided choose <b>Flip on long edge</b>. Untick “Double-sided” if you print single-sided.</span>
 </div>
@@ -876,9 +876,9 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <h2>Duplexing, TDD patterns and slot formats</h2>
 <p>Most of the new NR spectrum, notably the 3.3–4.2 GHz bands n77/n78 and all of FR2, is unpaired, so NR is very much a TDD system. LTE TDD offered seven fixed uplink–downlink configurations. NR replaces them with a flexible, semi-static pattern in <span class="mono">tdd-UL-DL-ConfigurationCommon</span> (broadcast in SIB1):</p>
 <ul>
-  <li><span class="mono">dl-UL-TransmissionPeriodicity</span>: 0.5, 0.625, 1, 1.25, 2, 2.5, 5 or 10 ms (Rel-16 added 3 and 4 ms);</li>
+  <li><span class="mono">dl-UL-TransmissionPeriodicity</span>: 0.5, 0.625, 1, 1.25, 2, 2.5, 5 or 10 ms (3 and 4 ms were added later in Release 15, in <span class="mono">dl-UL-TransmissionPeriodicity-v1530</span>);</li>
   <li><span class="mono">nrofDownlinkSlots</span>, then <span class="mono">nrofDownlinkSymbols</span> at the start of the next slot;</li>
-  <li><span class="mono">nrofUplinkSymbols</span> at the end of the last downlink-side slot, then <span class="mono">nrofUplinkSlots</span> at the end of the period;</li>
+  <li><span class="mono">nrofUplinkSlots</span> full uplink slots at the end of the period, preceded by <span class="mono">nrofUplinkSymbols</span> at the end of the slot just before them. Only when no full flexible slot lies between the two regions (as in DDDSU) do the downlink and uplink symbols share one special slot;</li>
   <li>everything in between is <b>flexible</b> (F); an optional second pattern can be concatenated.</li>
 </ul>
 <p>Flexible symbols can later be fixed by dedicated RRC signalling, or dynamically by a slot format indication in DCI format 2_0, which points into the slot format table of TS 38.213 (Table 11.1.1-1, where every symbol is D, U or F). In practice most commercial networks run a fixed pattern such as <b>DDDSU</b> (2.5 ms at 30 kHz) or a 5 ms pattern such as DDDDDDDSUU, where the special slot S contains downlink symbols, a guard period and a few uplink symbols.</p>
@@ -955,13 +955,13 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <figure id="fig-bwp">
 <svg class="d" viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg">
   <rect x="40" y="20" width="600" height="30" class="f-gray"/><text x="340" y="40" text-anchor="middle" class="tb">carrier: 100 MHz, 273 PRBs at 30 kHz</text>
-  <text x="10" y="80" class="ts tb">BWP 0</text>
-  <rect x="260" y="66" width="90" height="22" class="f-green"/><text x="305" y="81" text-anchor="middle" class="ts">initial (CORESET#0 span)</text>
-  <text x="10" y="114" class="ts tb">BWP 1</text>
+  <text x="2" y="80" class="ts tb">BWP 0</text>
+  <rect x="232" y="66" width="146" height="22" class="f-green"/><text x="305" y="81" text-anchor="middle" class="ts">initial (CORESET#0 span)</text>
+  <text x="2" y="114" class="ts tb">BWP 1</text>
   <rect x="220" y="100" width="150" height="22" class="f-orange"/><text x="295" y="115" text-anchor="middle" class="ts">20 MHz · default, power saving</text>
-  <text x="10" y="148" class="ts tb">BWP 2</text>
+  <text x="2" y="148" class="ts tb">BWP 2</text>
   <rect x="40" y="134" width="600" height="22" class="f-blue"/><text x="340" y="149" text-anchor="middle" class="ts">100 MHz · full-rate BWP for bursts of data</text>
-  <text x="10" y="182" class="ts tb">BWP 3</text>
+  <text x="2" y="182" class="ts tb">BWP 3</text>
   <rect x="420" y="168" width="220" height="22" class="f-purple"/><text x="530" y="183" text-anchor="middle" class="ts">40 MHz · e.g. different SCS or a dormant BWP</text>
   <text x="40" y="212" class="ts tm">Up to four dedicated DL BWPs per serving cell; exactly one is active at a time. BWPs may overlap.</text>
 </svg>
@@ -981,8 +981,8 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <h2>Four ways to switch</h2>
 <p>Only one BWP is active, so the interesting part is switching. TS 38.321 clause 5.15 and TS 38.213 clause 12 define four triggers:</p>
 <ol>
-  <li><b>DCI.</b> DCI formats 1_1 and 0_1 contain a <em>bandwidth part indicator</em> field of 0, 1 or 2 bits. If it points to a BWP other than the active one, the UE switches. This is the fast, scheduler-driven way.</li>
-  <li><b>Timer.</b> The MAC runs <span class="mono">bwp-InactivityTimer</span> (2 ms to 2.56 s). It is (re)started whenever a PDCCH with a downlink assignment or uplink grant is received for the active BWP. When it expires the UE switches to the default BWP (or to the initial BWP if no default is configured). The timer is not used while the default BWP is active.</li>
+  <li><b>DCI.</b> DCI formats 1_1 and 0_1 (and the Release 16 formats 1_2 and 0_2) contain a <em>bandwidth part indicator</em> field of 0, 1 or 2 bits. If it points to a BWP other than the active one, the UE switches. This is the fast, scheduler-driven way.</li>
+  <li><b>Timer.</b> The MAC runs <span class="mono">bwp-InactivityTimer</span> (2 ms to 2.56 s). It is (re)started whenever a PDCCH to the C-RNTI or CS-RNTI with a downlink assignment or uplink grant is received on or for the active BWP, in paired and unpaired spectrum alike, and also when a MAC PDU is sent on a configured grant or received on a configured assignment, but not while random access is ongoing. When it expires the UE switches to the default BWP (or to the initial BWP if no default is configured). The timer is not used while the default BWP is active.</li>
   <li><b>RRC.</b> Reconfiguration with a new <span class="mono">firstActiveDownlinkBWP-Id</span>.</li>
   <li><b>Random access.</b> When the MAC starts random access and the active UL BWP has no PRACH occasions, the UE switches to the initial UL BWP and, on the SpCell, to the initial DL BWP. If the active UL BWP does have PRACH occasions but the active DL BWP has a different BWP-Id on the SpCell, the DL BWP is switched to match. The inactivity timer is stopped during random access.</li>
 </ol>
@@ -994,7 +994,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
   <rect x="130" y="40" width="30" height="110" class="hatch"/><text x="145" y="32" text-anchor="middle" class="tx">switch</text>
   <rect x="490" y="110" width="170" height="40" class="f-orange"/><text x="575" y="134" text-anchor="middle" class="ts">back on default BWP 1</text>
   <rect x="460" y="110" width="30" height="40" class="hatch"/>
-  <path d="M110 108 L110 92" class="lb ab"/><text x="60" y="88" class="tx tbl">DCI 1_1, BWP ind. = 2</text>
+  <path d="M110 108 L110 92" class="lb ab"/><text x="22" y="74" class="tx tbl">DCI 1_1,</text><text x="22" y="87" class="tx tbl">BWP ind. = 2</text>
   <g class="lb"><line x1="190" y1="80" x2="190" y2="96"/><line x1="240" y1="80" x2="240" y2="96"/><line x1="300" y1="80" x2="300" y2="96"/></g>
   <text x="250" y="110" text-anchor="middle" class="tx">PDCCH grants restart the timer</text>
   <rect x="300" y="122" width="160" height="10" class="f-yellow"/><text x="380" y="144" text-anchor="middle" class="tx">bwp-InactivityTimer runs out</text>
@@ -1106,7 +1106,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <ul>
   <li><b>Integrity protection for user data.</b> Optional per DRB, mandatory for signalling.</li>
   <li><b>Reordering lives in PDCP.</b> Because RLC no longer reorders (see below), PDCP reorders with its <span class="mono">t-Reordering</span> timer, or delivers out of order if <span class="mono">outOfOrderDelivery</span> is configured.</li>
-  <li><b>Duplication.</b> PDCP can send the same PDU over two RLC entities (two logical channels), on different carriers or cell groups, for reliability. The MAC must keep the two logical channels on different carriers, and a MAC CE activates or deactivates duplication (Chapter 7).</li>
+  <li><b>Duplication.</b> PDCP can send the same PDU over two RLC entities (two logical channels), on different carriers or cell groups, for reliability. The MAC must keep the two logical channels on different carriers, and a MAC CE activates or deactivates duplication in the UE's uplink (Chapter 7). Downlink duplication needs no signalling: the gNB PDCP turns it on and off by itself.</li>
 </ul>
 
 <h2>RLC: what was removed, and why it helps you</h2>
@@ -1165,7 +1165,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
     <line x1="480" y1="134" x2="450" y2="182" class="ln a"/>
   </g>
   <text x="300" y="90" class="tx tm">SIBs</text><text x="226" y="90" class="tx tm">MIB</text>
-  <text x="590" y="176" class="tx tm">DCI: no transport channel</text>
+  <text x="676" y="176" text-anchor="end" class="tx tm">DCI: no transport channel</text>
 </svg>
 <figcaption>Downlink channel mapping. The MIB travels on BCH/PBCH; every other SIB, paging and all dedicated traffic go through DL-SCH or PCH on the PDSCH. The PDCCH carries DCI, which is physical-layer control and has no transport channel.</figcaption>
 </figure>
@@ -1307,7 +1307,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
   <li><span class="mono">duration</span>: number of consecutive slots the set lasts in each period;</li>
   <li><span class="mono">monitoringSymbolsWithinSlot</span>: a 14-bit bitmap giving the first symbol of the CORESET in each monitored slot, so PDCCH can be monitored several times per slot;</li>
   <li><span class="mono">nrofCandidates</span>: 0 to 8 candidates for each of AL 1, 2, 4, 8, 16;</li>
-  <li><span class="mono">searchSpaceType</span>: common (with the list of group-common DCI formats) or UE-specific (formats 0_0/1_0, or 0_1/1_1).</li>
+  <li><span class="mono">searchSpaceType</span>: <em>common</em>, listing the formats to monitor there (0_0/1_0 and the group-common formats 2_x), or <em>UE-specific</em>, monitoring either 0_0/1_0 or 0_1/1_1 (Release 16 adds 0_2/1_2 combinations). A USS set to 0_1/1_1 does not also monitor the fallback formats.</li>
 </ul>
 <figure id="fig-ss">
 <svg class="d" viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg">
@@ -1358,6 +1358,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <p>Later releases add more (for example sidelink formats 3_x in Release 16, multicast formats 4_x in Release 17, and multi-cell scheduling formats in Release 18), but the downlink MAC lives on 1_0 and 1_1.</p>
 <h3>DCI 1_0: the fallback</h3>
 <p>Format 1_0 has almost no RRC-dependent fields, which is why it is used before the UE is configured (SIB1, RAR, Msg4) and as a robust fallback during reconfiguration. Its fields are: identifier for DCI formats (1 bit), frequency-domain resource assignment (⌈log<sub>2</sub>(N(N+1)/2)⌉ bits, a type-1 allocation), time-domain resource assignment (4 bits), VRB-to-PRB mapping (1), MCS (5), NDI (1), RV (2), HARQ process number (4), downlink assignment index (2), TPC for PUCCH (2), PUCCH resource indicator (3) and PDSCH-to-HARQ feedback timing indicator (3). K1 for 1_0 is taken from the fixed set {1, …, 8} slots.</p>
+<p>That field list is the layout for C-RNTI, MCS-C-RNTI, CS-RNTI and TC-RNTI (for TC-RNTI the DAI bits are reserved). With the other RNTIs the same-sized DCI 1_0 is read differently, because there is no HARQ feedback to steer: with SI-RNTI it carries a system information indicator, with RA-RNTI a TB scaling field, and with P-RNTI a short-messages indicator, short messages and TB scaling. In all three cases HARQ process number, NDI, DAI, TPC, PUCCH resource indicator and K1 are absent and the remaining bits are reserved (TS 38.212 clause 7.3.1.2.1).</p>
 <h3>DCI 1_1: the workhorse</h3>
 <table id="tab-dci11">
 <caption>DCI format 1_1 fields (Release 15 set, TS 38.212 clause 7.3.1.2.2)</caption>
@@ -1463,7 +1464,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <figcaption>Downlink timing in NR. K0 comes from the TDRA table row selected by the DCI; K1 comes from the PDSCH-to-HARQ feedback timing field; the PUCCH resource indicator (PRI) selects the PUCCH resource inside the feedback slot. In LTE FDD the equivalent of K0 was always 0 and K1 always 4.</figcaption>
 </figure>
 <h3>Mapping types A and B</h3>
-<p><b>Mapping type A</b> is the slot-based case. The PDSCH starts early in the slot (S from 0 to 3) and lasts 3 to 14 symbols, and the first DMRS symbol sits at a fixed position relative to the <em>slot</em>: symbol 2 or 3, as given by <span class="mono">dmrs-TypeA-Position</span> in the MIB. <b>Mapping type B</b> is the “mini-slot” case: the PDSCH may start almost anywhere and the first DMRS symbol is the first symbol of the PDSCH itself. In Release 15, type B lengths for normal CP are 2, 4 or 7 symbols; Release 16 widened the allowed lengths for low-latency use.</p>
+<p><b>Mapping type A</b> is the slot-based case. The PDSCH starts early in the slot (S from 0 to 2, or 0 to 3 when <span class="mono">dmrs-TypeA-Position</span> = pos3) and lasts 3 to 14 symbols, and the first DMRS symbol sits at a fixed position relative to the <em>slot</em>: symbol 2 or 3, as given by <span class="mono">dmrs-TypeA-Position</span> in the MIB. <b>Mapping type B</b> is the “mini-slot” case: the PDSCH may start almost anywhere and the first DMRS symbol is the first symbol of the PDSCH itself. In Release 15, type B lengths for normal CP are 2, 4 or 7 symbols; Release 16 widened the allowed lengths for low-latency use.</p>
 <figure id="fig-maptype">
 <svg class="d" viewBox="0 0 680 180" xmlns="http://www.w3.org/2000/svg">
   <g class="tx" text-anchor="middle"><text x="117" y="20">0</text><text x="153" y="20">1</text><text x="189" y="20">2</text><text x="225" y="20">3</text><text x="261" y="20">4</text><text x="297" y="20">5</text><text x="333" y="20">6</text><text x="369" y="20">7</text><text x="405" y="20">8</text><text x="441" y="20">9</text><text x="477" y="20">10</text><text x="513" y="20">11</text><text x="549" y="20">12</text><text x="585" y="20">13</text></g>
@@ -1963,7 +1964,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 </figure>
 
 <h2>Cross-carrier scheduling</h2>
-<p>With <span class="mono">CrossCarrierSchedulingConfig</span>, an SCell can be scheduled from another cell. The scheduling DCI (format 0_1 or 1_1, not the fallback formats) then carries a 3-bit <b>carrier indicator field</b> (CIF), and the value <span class="mono">cif-InSchedulingCell</span> (1 to 7) identifies the scheduled cell. Each scheduled cell has exactly one scheduling cell. The search space for the scheduled cell is defined by a search space set in the scheduling cell's active BWP with the same <span class="mono">searchSpaceId</span>, while the number of candidates per aggregation level comes from the scheduled cell's configuration.</p>
+<p>With <span class="mono">CrossCarrierSchedulingConfig</span>, an SCell can be scheduled from another cell. The scheduling DCI (format 0_1 or 1_1, or in Release 16 also 0_2 or 1_2, where the field can be 0 to 3 bits; never the fallback formats) then carries a 3-bit <b>carrier indicator field</b> (CIF), and the value <span class="mono">cif-InSchedulingCell</span> (1 to 7) identifies the scheduled cell. Each scheduled cell has exactly one scheduling cell. The search space for the scheduled cell is defined by a search space set in the scheduling cell's active BWP with the same <span class="mono">searchSpaceId</span>, while the number of candidates per aggregation level comes from the scheduled cell's configuration.</p>
 <p>Unlike LTE, the two cells may have different numerologies. The PDSCH slot is then derived from the PDCCH slot with the scaling formula of Chapter 6, and K0 is counted in PDSCH slots. In Release 15 and 16 the PCell can only schedule itself; Release 17 allows an SCell to schedule the PCell, aimed at dynamic spectrum sharing where the PCell's PDCCH capacity is squeezed by LTE.</p>
 
 <h2>Feedback, CSI and timing across carriers</h2>
@@ -2115,22 +2116,23 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <h2>Beam failure detection and recovery</h2>
 <p>Beams fail much faster than cells: a hand in front of an FR2 phone is enough. NR therefore has a MAC-level <b>beam failure recovery</b> (BFR) procedure (TS 38.321 clause 5.17), distinct from radio link failure.</p>
 <figure id="fig-bfr">
-<svg class="d" viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg">
-  <line x1="20" y1="60" x2="660" y2="60" class="lt"/>
+<svg class="d" viewBox="0 0 680 160" xmlns="http://www.w3.org/2000/svg">
+  <line x1="20" y1="60" x2="300" y2="60" class="lt"/>
   <text x="20" y="20" class="ts tb">PHY: beam failure instance indications (all BFD-RS below Q<tspan baseline-shift="sub" class="tx">out,LR</tspan>)</text>
-  <g class="s-red"><rect x="80" y="40" width="10" height="20"/><rect x="150" y="40" width="10" height="20"/><rect x="200" y="40" width="10" height="20"/><rect x="250" y="40" width="10" height="20"/></g>
+  <g class="s-red"><rect x="120" y="40" width="10" height="20"/><rect x="180" y="40" width="10" height="20"/><rect x="230" y="40" width="10" height="20"/><rect x="280" y="40" width="10" height="20"/></g>
   <text x="20" y="84" class="ts">BFI_COUNTER</text>
-  <g class="ts tb" text-anchor="middle"><text x="85" y="84">1</text><text x="155" y="84">2</text><text x="205" y="84">3</text><text x="255" y="84">4</text></g>
-  <rect x="80" y="92" width="200" height="10" class="f-yellow"/><text x="180" y="116" text-anchor="middle" class="tx">beamFailureDetectionTimer restarted on each indication</text>
-  <path d="M255 86 L300 140" class="lr ar"/><text x="232" y="150" class="tx tr">counter = beamFailureInstanceMaxCount</text>
-  <rect x="300" y="128" width="130" height="34" rx="4" class="f-orange"/><text x="365" y="144" text-anchor="middle" class="ts tb">RA on SpCell</text><text x="365" y="157" text-anchor="middle" class="tx">CFRA preamble of new beam</text>
-  <path d="M430 145 L470 145" class="ln a"/>
-  <rect x="470" y="128" width="190" height="34" rx="4" class="f-green"/><text x="565" y="144" text-anchor="middle" class="ts tb">gNB answers on new beam</text><text x="565" y="157" text-anchor="middle" class="tx">PDCCH to C-RNTI in recoverySearchSpace</text>
-  <text x="20" y="190" class="ts tm">If the timer expires before the count is reached, the counter resets: isolated dips do not trigger recovery.</text>
+  <g class="ts tb" text-anchor="middle"><text x="125" y="84">1</text><text x="185" y="84">2</text><text x="235" y="84">3</text><text x="285" y="84">4</text></g>
+  <rect x="120" y="92" width="180" height="10" class="f-yellow"/><text x="210" y="116" text-anchor="middle" class="tx">beamFailureDetectionTimer restarted on each indication</text>
+  <path d="M294 50 L338 50" class="lr ar"/>
+  <rect x="340" y="33" width="135" height="34" rx="4" class="f-orange"/><text x="407" y="47" text-anchor="middle" class="ts tb">RA on SpCell</text><text x="407" y="60" text-anchor="middle" class="tx">CFRA preamble of new beam</text>
+  <text x="340" y="84" class="tx tr">at counter = beamFailureInstanceMaxCount</text>
+  <path d="M475 50 L490 50" class="ln a"/>
+  <rect x="492" y="33" width="183" height="34" rx="4" class="f-green"/><text x="583" y="47" text-anchor="middle" class="ts tb">gNB answers on new beam</text><text x="583" y="60" text-anchor="middle" class="tx">PDCCH in recoverySearchSpaceId</text>
+  <text x="20" y="150" class="ts tm">If the timer expires before the count is reached, the counter resets: isolated dips do not trigger recovery.</text>
 </svg>
 <figcaption>Beam failure detection and recovery on the SpCell. The candidate beam is chosen from <span class="mono">candidateBeamRSList</span> by RSRP threshold, and its dedicated preamble tells the gNB which beam to use.</figcaption>
 </figure>
-<p>The physical layer monitors the <em>beam failure detection reference signals</em> (explicitly configured, or by default the reference signals of the active TCI states of the CORESETs) against a threshold equivalent to a hypothetical PDCCH block error rate. Each time all of them are bad, it sends a beam failure instance indication to the MAC. The MAC counts them in <span class="mono">BFI_COUNTER</span>, restarting <span class="mono">beamFailureDetectionTimer</span> each time; when the counter reaches <span class="mono">beamFailureInstanceMaxCount</span>, the MAC starts random access for beam failure recovery. If a dedicated preamble is configured for a candidate beam that is above <span class="mono">rsrp-ThresholdSSB</span>, it is contention-free, and the recovery is complete when the UE receives a PDCCH addressed to its C-RNTI in the <span class="mono">recoverySearchSpace</span>. Release 16 added BFR for SCells, signalled through a <b>BFR MAC CE</b> in the uplink (requested with a dedicated scheduling request), so that an SCell beam can be recovered without random access on the SpCell.</p>
+<p>The physical layer monitors the <em>beam failure detection reference signals</em> (explicitly configured, or by default the reference signals of the active TCI states of the CORESETs) against a threshold equivalent to a hypothetical PDCCH block error rate. Each time all of them are bad, it sends a beam failure instance indication to the MAC. The MAC counts them in <span class="mono">BFI_COUNTER</span>, restarting <span class="mono">beamFailureDetectionTimer</span> each time; when the counter reaches <span class="mono">beamFailureInstanceMaxCount</span>, the MAC starts random access for beam failure recovery. If a dedicated preamble is configured for a candidate beam that is above <span class="mono">rsrp-ThresholdSSB</span>, it is contention-free, and the recovery is complete when the UE receives a PDCCH addressed to its C-RNTI in the search space given by <span class="mono">recoverySearchSpaceId</span>. Release 16 added BFR for SCells, signalled through a <b>BFR MAC CE</b> in the uplink (requested with a dedicated scheduling request), so that an SCell beam can be recovered without random access on the SpCell.</p>
 
 <h2>CSI: what the UE tells you</h2>
 <p>The CSI framework is configured with <span class="mono">CSI-MeasConfig</span>: <em>resource settings</em> list the reference signals to measure (NZP CSI-RS for channel, CSI-IM or NZP CSI-RS for interference, or SSB), and <em>report settings</em> (<span class="mono">CSI-ReportConfig</span>) say what to report, how and when. Reports are periodic (on PUCCH), semi-persistent (on PUCCH, activated by MAC CE, or on PUSCH, activated by DCI with SP-CSI-RNTI) or aperiodic (on PUSCH, triggered by the CSI request field of an <em>uplink</em> DCI).</p>
@@ -2370,7 +2372,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <p>For periodic traffic such as voice, sending a DCI for every packet wastes PDCCH capacity. <b>SPS</b> configures a periodic downlink assignment: RRC (<span class="mono">SPS-Config</span>, per BWP) gives the periodicity, the number of HARQ processes reserved for SPS (1 to 8), the PUCCH resource for HARQ-ACK (<span class="mono">n1PUCCH-AN</span>) and the MCS table; a DCI scrambled with the <b>CS-RNTI</b> then <em>activates</em> it with the actual resource allocation, MCS and K1.</p>
 <ul>
   <li><b>Activation</b> is validated by special field values: NDI = 0, and HARQ process number and RV set to all zeros (with multiple SPS configurations in Release 16, the HARQ process field indicates which configuration).</li>
-  <li><b>Release</b> uses further fixed values (MCS and frequency assignment all ones) and is acknowledged by the UE with a HARQ-ACK.</li>
+  <li><b>Release</b> also needs NDI = 0, plus further fixed values (TS 38.213 clause 10.2): RV = all zeros, MCS = all ones, and, with a single SPS configuration, HARQ process number = all zeros. The frequency-domain resource assignment must be all <b>ones</b> for allocation type 1 but all <b>zeros</b> for type 0 or <span class="mono">dynamicSwitch</span>; a scheduler that always sends all ones has its release silently discarded by a type 0 UE. A valid release is acknowledged by the UE with a HARQ-ACK.</li>
   <li><b>Retransmissions</b> are dynamic: a DCI with the CS-RNTI and NDI = 1 for the SPS HARQ process.</li>
   <li><b>Periodicity</b> is 10 ms to 640 ms in Release 15; Release 16 allows any number of slots down to 1, and up to eight SPS configurations per BWP, for industrial and URLLC traffic.</li>
 </ul>
@@ -2484,7 +2486,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
   <li><b>Low spectral efficiency MCS table</b> (qam64LowSE), selectable per DCI by scrambling with the <b>MCS-C-RNTI</b>, and <b>CQI table 3</b>, which reports for a 10<sup>−5</sup> BLER target instead of 10%.</li>
   <li><b>Higher PDCCH aggregation levels</b> (up to 16): a missed DCI is a lost packet, so the control channel must be at least as reliable as the data.</li>
   <li><b>PDSCH repetition</b>: slot aggregation in Release 15; repetition per TDRA row and multi-TRP schemes in Release 16 (frequency-multiplexed or mini-slot time-multiplexed repetitions from two transmission points).</li>
-  <li><b>PDCP duplication</b>: the same PDCP PDU on two (Release 16: up to four) RLC legs over different carriers or cell groups, activated by MAC CE (Chapter 7). The MAC must keep each leg's logical channel on its allowed carriers.</li>
+  <li><b>PDCP duplication</b>: the same PDCP PDU on two (Release 16: up to four) RLC legs over different carriers or cell groups. In the downlink the gNB's PDCP simply decides to duplicate; no signalling is needed. The Duplication Activation/Deactivation MAC CE (Chapter 7) controls only the UE's <em>uplink</em> duplication. The MAC must keep each leg's logical channel on its allowed carriers.</li>
 </ul>
 
 <h2>Release 16: making URLLC practical</h2>
@@ -2633,11 +2635,12 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 
 <h2>A day in the life of a PDSCH</h2>
 <div class="box story"><span class="tag">Story</span>
-<p>A 1400-byte video packet arrives from the CU over F1-U and lands in the RLC AM queue of DRB 1 (LCID 4) of a UE on a 100 MHz, 30 kHz TDD cell with a DDDSU pattern. It is SFN 412, slot 10, a D slot.</p>
-<p>In the SLOT.indication for slot 8 the scheduler prepares slot 10. The UE is in active time and on its wide BWP; CQI 13 with rank 2 arrived two slots ago and OLLA sits at −0.8 dB. HARQ process 6 is free. The UE ranks third by PF metric. Its USS has AL-4 candidates; one of them is free at CCE 8. Slot 10 is the first D slot of the period, so the HARQ-ACK must go to the U slot 14: K1 = 4, which is in the UE's <span class="mono">dl-DataToUL-ACK</span> set. This is the first DCI of the period reporting in slot 14, so the counter DAI is 1; DCIs in slots 11 to 13 may later join the same PUCCH, and the PUCCH bookkeeping must leave room for them.</p>
-<p>The scheduler gives the UE 52 PRBs (type 0, RBGs where its subband CQI peaks), TDRA row 2 (type A, S = 2, L = 12), two layers on DMRS ports 1000–1001, MCS 20 of the 256QAM table (Q<sub>m</sub> = 8, R ≈ 0.67). The TBS formula gives 73 776 bits, about 9.2 kB. The PDU builder adds a pending TA command (2 bytes with subheader), then the 1400-byte RLC PDU (3-byte subheader, because it is longer than 255 bytes), then pulls further RLC PDUs from the queues until the TB is nearly full, segments the last one, and pads the few remaining bytes.</p>
+<p>A 1400-byte video packet arrives from the CU over F1-U and lands in the RLC AM queue of DRB 1 (LCID 4) of a UE on a 100 MHz, 30 kHz TDD cell with a DDDSU pattern. It is SFN 412, slot 7.</p>
+<p>The scheduler works two slots ahead of the air: in the SLOT.indication for slot 8 it prepares slot 10, the first D slot of the next DDDSU period (slots 10–12 D, 13 S, 14 U). The UE is in active time and on its wide BWP; CQI 13 with rank 2 arrived two slots ago and OLLA sits at −0.8 dB. HARQ process 6 is free. The UE ranks third by PF metric. Its USS has AL-4 candidates; one of them is free at CCE 8. Slot 10 is the first D slot of the period, so the HARQ-ACK must go to the U slot 14: K1 = 4, which is in the UE's <span class="mono">dl-DataToUL-ACK</span> set. This is the first DCI of the period reporting in slot 14, so the counter DAI is 1; DCIs in slots 11 to 13 may later join the same PUCCH, and the PUCCH bookkeeping must leave room for them.</p>
+<p>The scheduler gives the UE 64 PRBs: four type 0 RBGs, each 16 PRBs wide (the RBG size for a 273-PRB BWP), chosen where its subband CQI peaks. Type 0 can only hand out whole RBGs, so an allocation of, say, 52 PRBs is simply not expressible here. The DCI also carries TDRA row 2 (type A, S = 2, L = 12), two layers on DMRS ports 1000–1001, MCS 20 of the 256QAM table (Q<sub>m</sub> = 8, R ≈ 0.67). With the slot of <span class="xref" data-ref="fig-slotgrid"></span> (N′<sub>RE</sub> = 132), the TBS formula gives 90 176 bits in 11 code blocks, about 11.3 kB. The PDU builder adds a pending TA command (2 bytes with subheader), then the 1400-byte RLC PDU (3-byte subheader, because it is longer than 255 bytes), then pulls further RLC PDUs from the queues until the TB is nearly full, segments the last one, and pads the few remaining bytes.</p>
 <p>The DCI 1_1 is packed for BWP 2's configuration, with HARQ process 6, NDI toggled, RV 0, DAI = 1, PRI = 1, timing indicator → K1 = 4, TCI codepoint 0. DL_TTI.request and TX_Data.request reach L1 on time.</p>
-<p>In slot 14 the UE reports NACK; UCI.indication delivers it during slot 16. OLLA drops by 0.5 dB. In slot 17 the scheduler retransmits process 6 with RV 2 on 48 PRBs, using MCS index 31 so that the TBS is taken from the first transmission. HARQ-ACK in the next U slot: ACK. RLC passes the 1400 bytes upward, in order or not, and PDCP reorders. Total: under 5 ms from first transmission to final ACK, including one retransmission.</p></div>
+<p>In slot 14 the UE reports NACK on PUCCH; after L1 decoding, UCI.indication reaches the MAC during slot 16. OLLA drops by 0.5 dB. Now the two-slot lead bites: slots 17 and 18 were already handed to L1 before the NACK arrived, and slot 19 is uplink. The earliest slot the scheduler can still fill is therefore slot 20, which it prepares in the SLOT.indication for slot 18. It retransmits process 6 there with RV 2 on 80 PRBs (five RBGs), using reserved MCS index 31 of the 256QAM table (Q<sub>m</sub> = 8) so that the TBS is taken from the first transmission; the extra PRBs bring the effective code rate down to about 0.53. Slot 20 is again the first D slot of its period, so K1 = 4 and the HARQ-ACK goes in U slot 24: ACK. RLC passes the 1400 bytes upward, in order or not, and PDCP reorders.</p>
+<p>Total: 15 slots, 7.5 ms, from the start of the first transmission to the final ACK, including one retransmission. The radio needed far less; the TDD pattern and the scheduling lead time set the pace. That is exactly why URLLC (Chapter 13) uses shorter TDD periods, mini-slots and faster processing.</p></div>
 
 <h2>A debugging checklist</h2>
 <table id="tab-debug">
@@ -2728,7 +2731,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <ol class="ans">
 <li>L − 1 = 6 ≤ 7, so SLIV = 14 · 6 + 5 = 89.</li>
 <li>P = 8 (BWP of 73–144 RBs, configuration 1); ⌈106/8⌉ = 14 bits.</li>
-<li>Use a reserved MCS index (29, 30 or 31) that signals only the modulation order; the UE reuses the TBS of the earlier transmission.</li>
+<li>Use a reserved MCS index (29–31 in the 64QAM tables, 28–31 in the 256QAM table) that signals only the modulation order; the UE reuses the TBS of the earlier transmission.</li>
 <li>N′<sub>RE</sub> = 138, N<sub>RE</sub> = 13 800, N<sub>info</sub> ≈ 107 705, N′<sub>info</sub> = 108 544, C = 13, TBS = 108 552 bits.</li>
 <li>The TBS formula excludes them; the UE computes TBS without them, so subtracting them at the gNB would create a mismatch. The loss shows up as a slightly higher effective code rate.</li>
 </ol>
@@ -2753,7 +2756,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <li>k = 2 + 3 · 2 + 1 = 9, so no earlier than slot n + 9.</li>
 <li>A PDCCH on or for the SCell indicating a downlink assignment or uplink grant, and a MAC PDU sent or received on a configured grant or assignment of the SCell. A PUCCH SCell carries feedback for its whole group, so it must not disappear silently by timer.</li>
 <li>A deactivated SCell needs a MAC CE, the activation delay and CSI ramp-up before use. A dormant SCell is activated, measured and reported on, and keeps its beam; a single DCI moves it to a non-dormant BWP with valid CSI.</li>
-<li>No. The carrier indicator field exists only in DCI 0_1 and 1_1.</li>
+<li>No. The carrier indicator field exists only in the non-fallback formats: DCI 0_1 and 1_1, and in Release 16 also 0_2 and 1_2. Fallback formats 0_0 and 1_0 have no CIF.</li>
 <li>Four: PCell and a PUCCH SCell in the MCG, PSCell and a PUCCH SCell in the SCG, where configured and supported.</li>
 </ol>
 <h3>Chapter 10</h3>
@@ -2917,7 +2920,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <tr><td>13</td><td>SCF 222 (5G FAPI)</td><td>PHY–MAC interface messages and timing</td><td>14</td></tr>
 </tbody></table>
 <div class="key box"><span class="tag">Reading tip</span><p>Read the MAC (38.321) with the RRC ASN.1 (38.331) open beside it: almost every MAC procedure begins with “if configured with…”, and the field descriptions in 38.331 often contain behaviour that is not repeated elsewhere. And always note the specification version: a feature you read about in v17 may not exist in the v15 your product implements.</p></div>
-<p style="margin-top:12mm; text-align:center; font-style:italic; color:#5d6676">— End —</p>
+<p class="droppable" style="margin-top:8mm; text-align:center; font-style:italic; color:#5d6676">— End —</p>
 </section>
 
 </template>
@@ -2938,7 +2941,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
   try{ const s = localStorage.getItem('nrbook-duplex'); if(s!==null) duplexBox.checked = (s==='1'); }catch(e){}
   try{ const s = localStorage.getItem('nrbook-compact'); if(s!==null) compactBox.checked = (s==='1'); }catch(e){}
 
-  let pages, cur, deferred, duplex, compact, chapterInfo;
+  let pages, cur, deferred, duplex, compact, chapterInfo, frontName = '';
 
   function roman(n){
     const m=[[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']]; let s='';
@@ -2956,7 +2959,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
     const foot = document.createElement('div'); foot.className = 'pfoot';
     pg.append(head, body, foot);
     book.appendChild(pg);
-    cur = { el:pg, body, head, foot, kind, idx, recto, chapter: chapterInfo };
+    cur = { el:pg, body, head, foot, kind, idx, recto, chapter: chapterInfo, front: frontName };
     pages.push(cur);
     return cur;
   }
@@ -2994,6 +2997,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       deferred.push(node);
       return;
     }
+    if(node.classList.contains('droppable')) return;   // decorative: omit rather than start a new page
     if(cur.body.children.length === 0){
       // already on an empty page: split it here, or accept it as oversize
       if(trySplit(node)) return;
@@ -3137,7 +3141,10 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
         toc.push({cls:'tp', t:'Part ' + sec.dataset.part + ' · ' + sec.dataset.title});
       }
       if(!sec.classList.contains('chapter')) return;
-      if(sec.classList.contains('appendix') && !toc.some(e => e.t === 'Appendices')) toc.push({cls:'tp', t:'Appendices'});
+      if(sec.classList.contains('appendix')){
+        partInfo = null;
+        if(!toc.some(e => e.t === 'Appendices')) toc.push({cls:'tp', t:'Appendices'});
+      }
       const num = sec.dataset.num;
       const isApp = isNaN(parseInt(num,10));
       const open = sec.querySelector('.chap-open');
@@ -3216,6 +3223,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       }
       if(sec.classList.contains('front')){
         ensureRecto();
+        frontName = 'Before you begin';
         newPage(sec.classList.contains('titlesec') ? 'front titlepg nohead nofoot' : 'front flow');
         Array.from(sec.children).forEach(place);
         flushDeferred();
@@ -3224,6 +3232,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       if(!tocDone){
         tocDone = true;
         ensureRecto();
+        frontName = 'Contents';
         newPage('front flow tocpg');
         const h = document.createElement('div'); h.className = 'toch'; h.textContent = 'Contents';
         place(h);
@@ -3263,9 +3272,9 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       if(showNum) p.foot.innerHTML = '<span class="pn">' + label + '</span>';
       if(p.el.classList.contains('nohead')) return;
       let left = '', right = '';
-      if(p.idx < mainStart){ left = BOOK_TITLE; right = p.el.classList.contains('tocpg') ? 'Contents' : 'Before you begin'; }
-      else if(p.chapter){
-        const ch = p.chapter.label + ' · ' + p.chapter.short;
+      const sect = p.idx < mainStart ? p.front : (p.chapter ? p.chapter.label + ' · ' + p.chapter.short : '');
+      if(sect){
+        const ch = sect;
         if(!duplex){ left = BOOK_TITLE; right = ch; }
         else if(p.recto){ right = ch; }
         else { left = BOOK_TITLE; }
