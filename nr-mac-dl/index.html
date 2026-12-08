@@ -81,6 +81,11 @@ table.bits td, table.bits th{ text-align:center; font-family:var(--mono); font-s
 table.bits td{ border:.6pt solid #94a3b8; background:#fff !important; }
 table.bits td.oct{ border:0; color:var(--muted); font-family:var(--sans); text-align:right; width:16mm; }
 table.bits td.hl{ background:#dbeafe !important; }
+.dump{ font:8.4pt/1.55 var(--mono); background:#f6f8fb; border:.6pt solid var(--rule); border-radius:1.5mm; padding:2.4mm 4mm; margin:2mm 0 4mm; white-space:pre; break-inside:avoid; text-align:left; }
+.dump .k{ color:var(--accent-d); font-weight:600; }
+.dump .c{ color:var(--muted); font-style:italic; }
+table.ws td.blank{ border-bottom:.6pt solid #94a3b8; min-width:18mm; }
+.hint{ font:9pt/1.45 var(--sans); color:var(--muted); margin:1mm 0 3mm; }
 table.bits td.hl2{ background:#ffedd5 !important; }
 table.bits td.hl3{ background:#dcfce7 !important; }
 
@@ -164,6 +169,15 @@ ul.toc li.tp .d, ul.toc li.tp .p{ visibility:hidden; }
 ul.toc li.tc{ font-size:10.8pt; font-weight:700; margin:2.4mm 0 .8mm; }
 ul.toc li.tc .n{ display:inline-block; width:8mm; color:var(--accent); }
 ul.toc li.ts{ font-size:9.4pt; color:#374151; padding-left:8mm; margin:.4mm 0; }
+ul.toc li.tix{ margin-top:5mm; }
+/* index */
+.ixopen{ margin-bottom:6mm; }
+.ixwrap{ column-count:2; column-gap:9mm; font:8.6pt/1.3 var(--sans); }
+.ixl{ font:800 10.5pt var(--sans); color:var(--accent); margin:2.2mm 0 .6mm; break-after:avoid; }
+.ixwrap > .ixl:first-child{ margin-top:0; }
+.ixe{ padding-left:4mm; text-indent:-4mm; break-inside:avoid; text-align:left; }
+.ixm{ font-family:var(--mono); font-size:.86em; }
+.ixp{ color:var(--muted); font-variant-numeric:tabular-nums; }
 ul.toc li.ts .n{ display:inline-block; width:10mm; color:var(--muted); }
 
 /* svg diagram vocabulary */
@@ -290,13 +304,13 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
   <p>You have spent years inside the LTE downlink: you know what a TTI feels like, you have debugged HARQ processes that refused to flush, you have watched SCells activate eight subframes after the MAC CE and wondered why the CQI was garbage for the first few reports. That experience is valuable, and most of it carries over to NR. A surprising amount, however, does not, and the parts that do not are exactly where an experienced LTE engineer tends to trip.</p>
   <p>This book is written for that reader. It does not try to teach you what a MAC layer is or why HARQ exists. Instead it tries to answer the questions that come up in the first months on an NR team: <em>What is a slot if it is not a millisecond? Why does every DCI field depend on RRC configuration? Where did PCFICH and PHICH go? Why is the MAC header interleaved? How does a bandwidth part interact with carrier aggregation? What does the scheduler have to decide that it never had to decide in LTE?</em></p>
   <h3>How the book is organised</h3>
-  <p><b>Part I</b> builds the ground you stand on: the NR system, its time–frequency structure, bandwidth parts and the protocol stack. <b>Part II</b> is the heart of the book: PDCCH and DCI, PDSCH resource allocation, the MAC PDU and its control elements, and HARQ. <b>Part III</b> covers the features that wrap around the downlink data path: carrier aggregation and dual connectivity, beams and CSI, random access, DRX, semi-persistent scheduling and URLLC. <b>Part IV</b> brings it together from the gNB side, following a single slot through a downlink scheduler and the FAPI interface to Layer 1.</p>
+  <p><b>Part I</b> builds the ground you stand on: the NR system, its time–frequency structure, bandwidth parts and the protocol stack. <b>Part II</b> is the heart of the book: PDCCH and DCI, PDSCH resource allocation, the MAC PDU and its control elements, and HARQ. <b>Part III</b> covers the features that wrap around the downlink data path: carrier aggregation and dual connectivity, beams and CSI, random access, DRX, semi-persistent scheduling and URLLC. <b>Part IV</b> brings it together from the gNB side, following a single slot through a downlink scheduler and the FAPI interface to Layer 1, and ends with a workshop: a DCI, a MAC PDU and a HARQ-ACK codebook to decode by hand.</p>
   <h3>Reading aids</h3>
   <div class="box lte"><span class="tag">From your LTE desk</span><p>Bridges from LTE: what is the same, what changed, and which reflexes to unlearn.</p></div>
   <div class="box spec"><span class="tag">Spec pointer</span><p>Where the rule lives, so you can read the normative text. Clause numbers refer to the Release 15/16 structure of the specifications; they are stable across later releases in most cases.</p></div>
   <div class="box gotcha"><span class="tag">Field note</span><p>Things that bite in real implementations and interoperability testing.</p></div>
   <div class="box key"><span class="tag">Key idea</span><p>The one thing to remember from a section.</p></div>
-  <p>Each chapter closes with a short summary and a few <b>Quick check</b> questions. Answers are in Appendix A. Try them before you look; they are designed to expose the LTE assumptions that do not hold in NR.</p>
+  <p>Each chapter closes with a short summary and a few <b>Quick check</b> questions. Answers are in Appendix A, which also works through the Chapter 15 workshop. Appendix D maps the RRC parameters to where they live in the configuration, and an index closes the book. Try the questions before you look; they are designed to expose the LTE assumptions that do not hold in NR.</p>
   <h3>A word on accuracy</h3>
   <p>All protocol behaviour described here follows the 3GPP specifications listed on the title page, using Release 15 as the baseline and flagging later additions as Rel-16 or Rel-17. Where something is implementation choice rather than standard (most of the gNB scheduler, for example), the text says so explicitly. Parameter ranges are given as the RRC ASN.1 defines them, but releases add values over time; when you implement, always check the exact version of the specification your product follows.</p>
 </section>
@@ -1328,7 +1342,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <h3>Blind decoding limits</h3>
 <p>Every candidate the UE has to check costs power and silicon. TS 38.213 clause 10.1 therefore caps, per slot and per serving cell, the number of monitored PDCCH candidates and the number of non-overlapping CCEs the UE must channel-estimate. The gNB must configure search spaces that respect the limits; if the configuration exceeds them in some slot on the PCell, the UE drops USS candidates following a defined rule (the “overbooking” procedure, allowed only on the primary cell).</p>
 <table id="tab-bd">
-<caption>Maximum PDCCH candidates and non-overlapped CCEs per slot, single serving cell (TS 38.213 Tables 10.1-2 and 10.1-3)</caption>
+<caption>Maximum PDCCH candidates and non-overlapped CCEs per slot, single serving cell (TS 38.213 Tables 10.1-2 and 10.1-3, checked against v16.2.0)</caption>
 <thead><tr><th>µ</th><th>SCS</th><th>Monitored candidates</th><th>Non-overlapped CCEs</th></tr></thead>
 <tbody><tr><td>0</td><td>15 kHz</td><td>44</td><td>56</td></tr><tr><td>1</td><td>30 kHz</td><td>36</td><td>56</td></tr><tr><td>2</td><td>60 kHz</td><td>22</td><td>48</td></tr><tr><td>3</td><td>120 kHz</td><td>20</td><td>32</td></tr></tbody></table>
 <p>With carrier aggregation, the per-cell limits are scaled by the UE's reported capability for the number of cells it can blind-decode (<span class="mono">pdcch-BlindDetectionCA</span>) when more than four cells are configured. Release 16 also introduced span-based limits for UEs that monitor several times per slot for URLLC.</p>
@@ -1638,12 +1652,13 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 
 <h2>The DL-SCH LCID table</h2>
 <table id="tab-lcid">
-<caption>LCID values for DL-SCH (TS 38.321 Table 6.2.1-1, Release 15/16 values)</caption>
+<caption>LCID values for DL-SCH (TS 38.321 Table 6.2.1-1, checked against v16.6.0)</caption>
 <thead><tr><th style="width:14%">LCID</th><th>Meaning</th><th style="width:16%">Size</th></tr></thead>
 <tbody>
 <tr><td>0</td><td>CCCH</td><td>SDU</td></tr>
 <tr><td>1–32</td><td>Identity of the logical channel</td><td>SDU</td></tr>
 <tr><td>33, 34</td><td>Extended LCID follows (2-octet / 1-octet eLCID, Rel-16)</td><td>—</td></tr>
+<tr><td>35–46</td><td>Reserved</td><td>—</td></tr>
 <tr><td>47</td><td>Recommended bit rate</td><td>fixed</td></tr>
 <tr><td>48</td><td>SP ZP CSI-RS resource set activation/deactivation</td><td>fixed</td></tr>
 <tr><td>49</td><td>PUCCH spatial relation activation/deactivation</td><td>fixed</td></tr>
@@ -1794,12 +1809,12 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <p>The PDSCH-to-HARQ feedback timing indicator (0 to 3 bits) selects one value of <b>K1</b> from <span class="mono">dl-DataToUL-ACK</span>, a list of up to eight slot offsets configured in <span class="mono">PUCCH-Config</span> (values 0 to 15 in Release 15, extended later). For DCI 1_0 the set is fixed to {1, …, 8}. If the PDSCH ends in slot n, the HARQ-ACK goes in slot n + K1, counted in PUCCH numerology.</p>
 <p>K1 cannot be arbitrarily small: the UE needs time to decode. TS 38.214 clause 5.3 defines the minimum processing time T<sub>proc,1</sub> = (N<sub>1</sub> + d<sub>1,1</sub>) (2048 + 144) κ 2<sup>−µ</sup> T<sub>c</sub> from the end of the PDSCH to the start of the PUCCH, where N<sub>1</sub> in symbols depends on the UE capability and d<sub>1,1</sub> adds penalties for some short-PDSCH cases.</p>
 <table id="tab-n1">
-<caption>PDSCH processing time N<sub>1</sub> in symbols, front-loaded DMRS only (TS 38.214 Tables 5.3-1 and 5.3-2)</caption>
-<thead><tr><th>µ</th><th>Capability 1</th><th>Capability 2</th><th>Capability 1 in µs (approx.)</th></tr></thead>
-<tbody><tr><td>0 (15 kHz)</td><td>8</td><td>3</td><td>≈ 571</td></tr>
-<tr><td>1 (30 kHz)</td><td>10</td><td>4.5</td><td>≈ 357</td></tr>
-<tr><td>2 (60 kHz)</td><td>17</td><td>9 (FR1)</td><td>≈ 304</td></tr>
-<tr><td>3 (120 kHz)</td><td>20</td><td>—</td><td>≈ 179</td></tr></tbody></table>
+<caption>PDSCH processing time N<sub>1</sub> in symbols (TS 38.214 Tables 5.3-1 and 5.3-2, checked against v16.2.0)</caption>
+<thead><tr><th>µ</th><th>Cap. 1, front-loaded DMRS only</th><th>Cap. 1, additional DMRS or field absent</th><th>Cap. 2</th><th>Cap. 1 front-loaded, in µs (approx.)</th></tr></thead>
+<tbody><tr><td>0 (15 kHz)</td><td>8</td><td>13 (14 if the extra DMRS is at symbol 12)</td><td>3</td><td>≈ 571</td></tr>
+<tr><td>1 (30 kHz)</td><td>10</td><td>13</td><td>4.5</td><td>≈ 357</td></tr>
+<tr><td>2 (60 kHz)</td><td>17</td><td>20</td><td>9 (FR1)</td><td>≈ 304</td></tr>
+<tr><td>3 (120 kHz)</td><td>20</td><td>24</td><td>—</td><td>≈ 179</td></tr></tbody></table>
 <p>Capability 1 is mandatory for all UEs; capability 2 is optional, defined for FR1 only, and has scheduling restrictions. Additional DMRS symbols make N<sub>1</sub> larger. In practice, at 30 kHz with capability 1, a full-slot PDSCH can be acknowledged in the next slot (K1 = 1) only if the PUCCH is late enough in that slot; many networks use K1 ≥ 2 in FDD, and the TDD pattern dictates the rest.</p>
 
 <h2>Where: PUCCH formats and resources</h2>
@@ -1898,7 +1913,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <tr><td>Numerology across CCs</td><td>Same (15 kHz)</td><td>May differ per CC (e.g. FR1 30 kHz + FR2 120 kHz)</td></tr>
 <tr><td>UE bandwidth on a CC</td><td>Whole CC</td><td>Active BWP of that CC</td></tr>
 <tr><td>Indices</td><td>ServCellIndex 0–7 (0–31 Rel-13)</td><td>ServCellIndex 0–31, SCellIndex 1–31</td></tr>
-<tr><td>PUCCH carriers</td><td>PCell; PUCCH SCell from Rel-13</td><td>PCell (or PSCell) and optionally one PUCCH SCell</td></tr>
+<tr><td>PUCCH carriers</td><td>PCell; PUCCH SCell from Rel-13</td><td>PCell and optionally one PUCCH SCell (two PUCCH groups); in NR-DC one PUCCH group per cell group</td></tr>
 <tr><td>SCell states</td><td>Deactivated / activated (Rel-15 LTE added dormant)</td><td>Deactivated / activated, with a dormant BWP from Rel-16</td></tr>
 <tr><td>Activation MAC CE</td><td>1 or 4 octets</td><td>1 or 4 octets (LCID 58 / 57)</td></tr>
 <tr><td>HARQ</td><td>One entity per serving cell</td><td>One entity per serving cell, up to 16 processes each</td></tr>
@@ -2005,6 +2020,69 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 </figure>
 <p>For the SCG MAC, life is much like a standalone cell group with a few twists: the SCG's RLC queues for split bearers are filled by a remote PDCP through flow control, so buffer status is delayed and bursty; SRB3 may carry RRC messages directly from the secondary node; and Release 17 added SCG deactivation, letting the UE keep the SCG configured but silent to save power.</p>
 
+<h2>What the UE can aggregate: band combinations and feature sets</h2>
+<p>A CA scheduler can only use the carriers that RRC configured, and RRC may only configure what the UE declared it can do. In LTE, each entry of <span class="mono">supportedBandCombination</span> carried its own per-band details inline: bandwidth class and MIMO capability. NR keeps the list of band combinations but moves almost every per-band and per-carrier detail into <b>feature sets</b>, which many combinations share by reference. The capability message gets far smaller; your parser gets one more level of indirection. The chain, all in <span class="mono">UE-NR-Capability</span> (TS 38.331, with the meaning of every field in TS 38.306), is:</p>
+<ol>
+  <li><b>Ask for the right part.</b> The gNB sends <span class="mono">UECapabilityEnquiry</span>, normally with a <span class="mono">frequencyBandListFilter</span> listing only the bands it can actually use. Without a filter, a high-end phone can return thousands of band combinations.</li>
+  <li><b>Find the band combination.</b> <span class="mono">rf-Parameters</span> holds <span class="mono">supportedBandCombinationList</span>. Each <span class="mono">BandCombination</span> lists its bands (<span class="mono">bandNR</span> with a <span class="mono">ca-BandwidthClassDL-NR</span>: class A means one carrier in that band, later letters mean several, as tabulated in TS 38.101-1/-2) and points by index to one <span class="mono">featureSetCombination</span>. That index counts from 0.</li>
+  <li><b>Pick a column of the matrix.</b> A <span class="mono">FeatureSetCombination</span> is a two-dimensional matrix. It has one <span class="mono">FeatureSetsPerBand</span> per band entry, in the same order as the band list, and each of those is a list of <span class="mono">FeatureSet</span>s. The UE supports the feature sets <em>at the same position</em> across all bands, so each position (column) is one complete, valid option. Positions must not be mixed. A <span class="mono">FeatureSet</span> is a pair of IDs, <span class="mono">downlinkSetNR</span> and <span class="mono">uplinkSetNR</span>; the ID 0 means “no carrier in this band for this direction”.</li>
+  <li><b>Read the band-level downlink features.</b> <span class="mono">featureSets.featureSetsDownlink</span> is indexed by the downlink ID, counting from 1. Each <span class="mono">FeatureSetDownlink</span> holds features that apply to the whole band, such as <span class="mono">scalingFactor</span>, <span class="mono">crossCarrierScheduling-OtherSCS</span> and <span class="mono">scellWithoutSSB</span>, plus <span class="mono">featureSetListPerDownlinkCC</span>: one per-CC ID for each carrier the UE can aggregate in that band. Their order is irrelevant; any configured carrier may follow any entry.</li>
+  <li><b>Read the per-carrier limits.</b> Each <span class="mono">FeatureSetDownlinkPerCC</span> gives <span class="mono">supportedSubcarrierSpacingDL</span>, <span class="mono">supportedBandwidthDL</span>, <span class="mono">maxNumberMIMO-LayersPDSCH</span> and <span class="mono">supportedModulationOrderDL</span>. These bound the BWP sizes you configure, <span class="mono">maxMIMO-Layers</span> in <span class="mono">PDSCH-ServingCellConfig</span>, and whether the 256QAM MCS table may be configured.</li>
+</ol>
+<figure id="fig-caps">
+<svg class="d" viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="40" width="160" height="96" rx="4" class="f-gray"/>
+  <text x="90" y="58" text-anchor="middle" class="ts tb">BandCombination #17</text>
+  <text x="20" y="78" class="tx">bandList:</text>
+  <text x="30" y="93" class="tx">n28, ca-BandwidthClass A</text>
+  <text x="30" y="107" class="tx">n78, ca-BandwidthClass A</text>
+  <text x="20" y="126" class="tx tb">featureSetCombination = 5</text>
+  <path d="M170 110 L208 110" class="ln a"/>
+  <text x="335" y="30" text-anchor="middle" class="ts tb">featureSetCombinations[5]</text>
+  <text x="285" y="146" text-anchor="middle" class="tx tm">position 1</text><text x="390" y="146" text-anchor="middle" class="tx tm">position 2</text>
+  <text x="212" y="81" class="ts tb">n28</text><text x="212" y="121" class="ts tb">n78</text>
+  <rect x="236" y="62" width="98" height="30" class="f-blue"/><text x="285" y="81" text-anchor="middle" class="tx">DL 2 · UL 1</text>
+  <rect x="341" y="62" width="98" height="30" class="f-gray"/><text x="390" y="81" text-anchor="middle" class="tx">DL 2 · UL 0</text>
+  <rect x="236" y="102" width="98" height="30" class="f-blue"/><text x="285" y="121" text-anchor="middle" class="tx">DL 7 · UL 0</text>
+  <rect x="341" y="102" width="98" height="30" class="f-gray"/><text x="390" y="121" text-anchor="middle" class="tx">DL 7 · UL 3</text>
+  <path d="M334 77 C 420 20, 440 50, 478 56" class="lb ab" fill="none"/>
+  <path d="M439 117 C 455 150, 460 170, 478 170" class="lb ab" fill="none"/>
+  <rect x="480" y="36" width="195" height="40" rx="3" class="f-orange"/>
+  <text x="577" y="52" text-anchor="middle" class="tx tb">featureSetsDownlink[2] (n28)</text>
+  <text x="577" y="67" text-anchor="middle" class="tx">featureSetListPerDownlinkCC = {3}</text>
+  <path d="M577 76 L577 86" class="ln a"/>
+  <rect x="480" y="88" width="195" height="38" rx="3" class="f-green"/>
+  <text x="577" y="103" text-anchor="middle" class="tx tb">featureSetsDownlinkPerCC[3]</text>
+  <text x="577" y="117" text-anchor="middle" class="tx">15 kHz · 20 MHz · 2 layers · 256QAM</text>
+  <rect x="480" y="150" width="195" height="40" rx="3" class="f-orange"/>
+  <text x="577" y="166" text-anchor="middle" class="tx tb">featureSetsDownlink[7] (n78)</text>
+  <text x="577" y="181" text-anchor="middle" class="tx">featureSetListPerDownlinkCC = {12}</text>
+  <path d="M577 190 L577 200" class="ln a"/>
+  <rect x="480" y="202" width="195" height="38" rx="3" class="f-green"/>
+  <text x="577" y="217" text-anchor="middle" class="tx tb">featureSetsDownlinkPerCC[12]</text>
+  <text x="577" y="231" text-anchor="middle" class="tx">30 kHz · 100 MHz · 4 layers · 256QAM</text>
+  <text x="10" y="170" class="tx">Position 1 (blue): downlink on both bands,</text>
+  <text x="10" y="184" class="tx">uplink on n28 only (UL 0 on n78).</text>
+  <text x="10" y="204" class="tx">Position 2: downlink on both bands,</text>
+  <text x="10" y="218" class="tx">uplink on n78 only.</text>
+  <text x="10" y="270" class="ts tm">Each position is one complete option. No position offers uplink on both bands, so this UE cannot do uplink CA on n28 + n78.</text>
+  <text x="10" y="288" class="ts tm">IDs are indexes: feature set combinations count from 0, downlink and per-CC feature sets from 1.</text>
+</svg>
+<figcaption>Following one band combination down to its per-carrier limits. The numbers are illustrative; the structure is that of TS 38.331. The per-CC entries finally tell the gNB how many layers, how much bandwidth and which modulation each configured carrier may use.</figcaption>
+</figure>
+<p>Three rules catch most new parsers:</p>
+<ul>
+  <li><b>Fallbacks are implicit.</b> TS 38.331 tells the UE to leave out fallback combinations (the same carriers minus some SCells) that have the same capabilities, because the network may assume them. TS 38.306 adds that a “fallback per CC”, with fewer layers or less bandwidth but the same numerology, is supported without being signalled. The UE lists a fallback explicitly only when it can do <em>more</em> in it.</li>
+  <li><b>Configuration counts, not activation.</b> The network must configure serving cells and BWPs that comply with one position of the matrix “regardless of activated/deactivated serving cell(s) and BWP(s)”. You cannot configure beyond the capability and rely on deactivating SCells to stay inside it.</li>
+  <li><b>Per-CC entries are simultaneous.</b> If a band's list holds one entry with 4 layers and another with 2, then with two carriers in that band only one of them may get 4 layers.</li>
+</ul>
+<h3>The maximum data rate</h3>
+<p>TS 38.306 clause 4.1.2 turns the per-carrier limits into the data rate the UE must sustain:</p>
+<p style="text-align:center">data rate [Mbps] = 10<sup>−6</sup> · Σ<sub>j</sub> v<sub>layers</sub><sup>(j)</sup> · Q<sub>m</sub><sup>(j)</sup> · f<sup>(j)</sup> · R<sub>max</sub> · (N<sub>PRB</sub><sup>(j)</sup> · 12 / T<sub>s</sub><sup>µ</sup>) · (1 − OH<sup>(j)</sup>)</p>
+<p>with R<sub>max</sub> = 948/1024, T<sub>s</sub><sup>µ</sup> = 10<sup>−3</sup>/(14 · 2<sup>µ</sup>) the average symbol duration, OH = 0.14 for FR1 and 0.18 for FR2 in the downlink, and f the band's <span class="mono">scalingFactor</span> from its <span class="mono">FeatureSetDownlink</span> (1 if absent, otherwise 0.8, 0.75 or 0.4). UEs use a scaling factor below 1 to declare extra band combinations that they can support only at a reduced peak rate. One 100 MHz n78 carrier at 30 kHz (273 PRBs) with 4 layers and 256QAM gives 4 · 8 · 0.926 · 273 · 12 · 28 000 · 0.86 · 10<sup>−6</sup> ≈ <b>2.34 Gbps</b>.</p>
+<p>This is not just a marketing number. TS 38.214 clause 5.1.3 says that, within a cell group, the UE is <em>not required to handle</em> PDSCHs whose transport block bits per slot duration, summed over the carriers, exceed this data rate for the configured band combination. A scheduler that packs maximum TBs onto every carrier of a scaled-down combination can be scheduling data the UE is allowed to drop. Count the scaling factor in your per-UE throughput cap.</p>
+<div class="lte box"><span class="tag">From your LTE desk</span><p>The questions are the ones you know: which band combinations, how many carriers per band, how many layers per carrier. What changes is where the answers sit. In LTE you read them inline from the band combination entry. In NR you follow three indices (combination → position → per-CC set), and the answer can differ by position. Write the capability decoder once, test it against real UE logs, and give the scheduler a flat “allowed carriers, layers and bandwidths” table rather than letting every module walk the ASN.1.</p></div>
+
 <h2>The CA-aware scheduler</h2>
 <p>None of the following is in the specifications, but every NR DL CA implementation has to decide it.</p>
 <ul>
@@ -2019,7 +2097,8 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <li>Up to 16 CCs, mixed numerology, each with BWPs and its own HARQ entity; up to two PUCCH groups.</li>
 <li>SCell activation by MAC CE; actions from slot n + k1 + 3 ms + 1 slot; deactivation timer restarted by scheduling; HARQ flushed on deactivation.</li>
 <li>Rel-16 dormancy = a dormant BWP on an activated SCell: no PDCCH, CSI continues, DCI-controlled.</li>
-<li>Cross-carrier scheduling via 3-bit CIF in 0_1/1_1; scheduling and scheduled cells may differ in SCS.</li>
+<li>Cross-carrier scheduling via the CIF in 0_1/1_1 (Rel-16: also 0_2/1_2); scheduling and scheduled cells may differ in SCS.</li>
+<li>Capabilities: band combination → feature set combination (pick one position) → per-band and per-CC feature sets; configuration must fit regardless of activation.</li>
 <li>DC = two MAC entities; EN-DC, NGEN-DC, NE-DC, NR-DC; split bearers across two schedulers.</li>
 </ul></div>
 <h3 class="qhead">Quick check</h3>
@@ -2028,7 +2107,8 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <li>Which events restart <span class="mono">sCellDeactivationTimer</span>, and why is it absent for a PUCCH SCell?</li>
 <li>What is the practical difference, for the scheduler, between a deactivated SCell and an activated SCell on its dormant BWP?</li>
 <li>Can DCI 1_0 be used for cross-carrier scheduling? Why or why not?</li>
-<li>In NR-DC, how many PUCCH-carrying cells can a UE have at most if both cell groups also use a PUCCH SCell?</li>
+<li>In NR-DC, how many cells can carry PUCCH for one UE, and can either cell group add a PUCCH SCell?</li>
+<li>In <span class="xref" data-ref="fig-caps"></span>, can the gNB configure uplink on both n28 and n78 at the same time? And can it give the n78 carrier four layers while the n28 carrier is also configured?</li>
 </ol>
 </section>
 
@@ -2518,7 +2598,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 
 <!-- ===================== PART IV ===================== -->
 <section class="part" data-part="IV" data-title="Putting It Together">
-  <p>The specifications tell a UE what to do. They tell the gNB almost nothing about how to decide. This last part opens the box: how a downlink scheduler in a gNB-DU is typically built, how it talks to Layer 1, how one slot is processed, and how to debug it when the UE goes quiet.</p>
+  <p>The specifications tell a UE what to do. They tell the gNB almost nothing about how to decide. This last part opens the box: how a downlink scheduler in a gNB-DU is typically built, how it talks to Layer 1, how one slot is processed, and how to debug it when the UE goes quiet. It closes with a workshop in which you decode a DCI, a MAC PDU and a HARQ-ACK codebook by hand.</p>
 </section>
 
 <!-- ===================== CHAPTER 14 ===================== -->
@@ -2677,6 +2757,194 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <li>A UE reports DTX for every PDSCH only in the first downlink slot of each TDD period. What is your first suspect?</li>
 </ol>
 </section>
+<!-- ===================== CHAPTER 15 ===================== -->
+<section class="chapter" data-num="15" data-short="Workshop: decode it yourself">
+<div class="chap-open">
+  <div class="cnum">Chapter 15</div>
+  <h1>Workshop: Decode It Yourself</h1>
+  <p class="epi">Reading about a bit field is not the same as finding it in a trace at two in the morning. This chapter gives you the raw material and asks you to pick up a pencil.</p>
+  <div class="learn"><b>In this chapter</b><ul>
+    <li>Size a DCI 1_1 from an RRC configuration, field by field</li>
+    <li>Decode a DCI 1_1 bit string into a complete PDSCH schedule</li>
+    <li>Compute the transport block size that the UE and the gNB must agree on</li>
+    <li>Parse a downlink MAC PDU from a hex dump</li>
+    <li>Assemble a HARQ-ACK codebook, with and without missed DCIs</li>
+  </ul></div>
+</div>
+<p>Every earlier chapter ended with a few questions. This one is nothing but questions. You get one UE, one configuration and five pieces of raw material of the kind you will meet in logs and traces: a configuration to size a DCI from, a DCI bit string, a scheduling decision to turn into a transport block size, a MAC PDU hex dump, and a run of DCIs whose HARQ-ACK you must assemble. The exercises build on each other, so do them in order. The worked solutions are at the end of Appendix A.</p>
+<div class="key box"><span class="tag">How to use this chapter</span><p>Do not look up the answer at the first difficulty. Every value you need is on the configuration card below or in Chapters 5 to 8, and the hints say where. The minutes you spend now finding a field width are minutes you will not spend later wondering why a UE ignores every DCI you send it.</p></div>
+
+<h2>The UE on the bench</h2>
+<p>The UE is connected to a 100 MHz cell in band n78 and has been configured through RRC. <span class="xref" data-ref="tab-wscfg"></span> is its configuration card: everything relevant to the exercises. Anything not on the card is not configured. The slot numbers refer to one TDD period of the DDDSU pattern: slots 10, 11 and 12 are downlink, 13 is special and 14 is uplink.</p>
+<table id="tab-wscfg">
+<caption>Configuration card for all five exercises</caption>
+<thead><tr><th style="width:32%">Item</th><th>Configuration</th></tr></thead>
+<tbody>
+<tr><td>Cell</td><td>n78 TDD, 100 MHz, 30 kHz subcarrier spacing (µ = 1). One serving cell: no carrier aggregation, no cross-carrier scheduling, no SUL.</td></tr>
+<tr><td>TDD pattern</td><td><span class="mono">tdd-UL-DL-ConfigurationCommon</span>: 2.5 ms period with 3 downlink slots, 10 downlink symbols, 2 uplink symbols and 1 uplink slot. The special slot therefore has symbols 0–9 downlink, 10–11 flexible and 12–13 uplink.</td></tr>
+<tr><td>Bandwidth parts</td><td>Initial BWP (BWP-Id 0) and one dedicated BWP, BWP-Id 1, with 273 PRBs. BWP 1 is active.</td></tr>
+<tr><td>PDSCH-Config of BWP 1</td><td><span class="mono">resourceAllocationType1</span>; no <span class="mono">vrb-ToPRB-Interleaver</span>; <span class="mono">prb-BundlingType</span> staticBundling; no rate-matching pattern groups; no aperiodic ZP CSI-RS; <span class="mono">mcs-Table</span> qam256; <span class="mono">maxNrofCodeWordsScheduledByDCI</span> n1; no CBG.</td></tr>
+<tr><td>DMRS</td><td>Mapping type A: DMRS type 1, <span class="mono">maxLength</span> len1, <span class="mono">dmrs-AdditionalPosition</span> pos0. <span class="mono">dmrs-TypeA-Position</span> pos2 (from the MIB). <span class="mono">xOverhead</span> absent.</td></tr>
+<tr><td>TDRA list</td><td>Four rows (K0, mapping type, SLIV): row 1 (0, A, 53); row 2 (0, A, 40); row 3 (1, A, 53); row 4 (0, B, 88).</td></tr>
+<tr><td>HARQ</td><td><span class="mono">nrofHARQ-ProcessesForPDSCH</span> n16; <span class="mono">pdsch-HARQ-ACK-Codebook</span> dynamic; <span class="mono">dl-DataToUL-ACK</span> {1, 2, 3, 4}.</td></tr>
+<tr><td>PUCCH</td><td>Resource set 0: 8 resources of format 1 (up to 2 HARQ-ACK bits). Resource set 1: 8 resources of format 2 (more than 2 bits).</td></tr>
+<tr><td>PDCCH</td><td>DCI 1_1 monitored in a UE-specific search space; <span class="mono">tci-PresentInDCI</span> enabled on its CORESET; no Release 16 optional DCI fields.</td></tr>
+<tr><td>MAC</td><td>DRX configured; one timing advance group (TAG ID 0); data radio bearers on LCIDs 4 and 5.</td></tr>
+</tbody></table>
+<p>Two facts complete the picture. The last DCI for HARQ process 6 had NDI = 0, and that transport block was acknowledged. And the UE has not indicated that it can receive more than one unicast PDSCH per slot.</p>
+
+<h2>Exercise 1: size the DCI</h2>
+<p>A UE cannot decode a DCI 1_1 without knowing its size, and neither can the gNB's DCI packer build one. Work out the width of every field from the configuration card. <span class="xref" data-ref="tab-dci11"></span> in Chapter 5 gives the rules; the middle column of the worksheet says what each width depends on.</p>
+<table id="tab-ws1" class="ws">
+<caption>Worksheet: DCI format 1_1 for BWP 1</caption>
+<thead><tr><th style="width:42%">Field</th><th>Width depends on</th><th style="width:14%">Bits</th></tr></thead>
+<tbody>
+<tr><td>Identifier for DCI formats</td><td>nothing</td><td class="blank"></td></tr>
+<tr><td>Carrier indicator</td><td>cross-carrier scheduling</td><td class="blank"></td></tr>
+<tr><td>Bandwidth part indicator</td><td>number of dedicated DL BWPs</td><td class="blank"></td></tr>
+<tr><td>Frequency-domain resource assignment</td><td>allocation type, BWP size</td><td class="blank"></td></tr>
+<tr><td>Time-domain resource assignment</td><td>rows in the TDRA list</td><td class="blank"></td></tr>
+<tr><td>VRB-to-PRB mapping</td><td>interleaver configured?</td><td class="blank"></td></tr>
+<tr><td>PRB bundling size indicator</td><td>prb-BundlingType</td><td class="blank"></td></tr>
+<tr><td>Rate matching indicator</td><td>rate-matching pattern groups</td><td class="blank"></td></tr>
+<tr><td>ZP CSI-RS trigger</td><td>aperiodic ZP CSI-RS sets</td><td class="blank"></td></tr>
+<tr><td>TB1: MCS, NDI, RV</td><td>nothing</td><td class="blank"></td></tr>
+<tr><td>TB2: MCS, NDI, RV</td><td>maxNrofCodeWordsScheduledByDCI</td><td class="blank"></td></tr>
+<tr><td>HARQ process number</td><td>nothing (Release 16)</td><td class="blank"></td></tr>
+<tr><td>Downlink assignment index</td><td>codebook type, number of cells</td><td class="blank"></td></tr>
+<tr><td>TPC for scheduled PUCCH</td><td>nothing</td><td class="blank"></td></tr>
+<tr><td>PUCCH resource indicator</td><td>nothing</td><td class="blank"></td></tr>
+<tr><td>PDSCH-to-HARQ feedback timing</td><td>entries in dl-DataToUL-ACK</td><td class="blank"></td></tr>
+<tr><td>Antenna port(s)</td><td>DMRS type and maxLength</td><td class="blank"></td></tr>
+<tr><td>Transmission configuration indication</td><td>tci-PresentInDCI</td><td class="blank"></td></tr>
+<tr><td>SRS request</td><td>SUL configured?</td><td class="blank"></td></tr>
+<tr><td>CBG transmission / flushing information</td><td>CBG configured?</td><td class="blank"></td></tr>
+<tr><td>DMRS sequence initialisation</td><td>nothing</td><td class="blank"></td></tr>
+<tr><td><b>Total payload</b></td><td></td><td class="blank"></td></tr>
+</tbody></table>
+<ol type="a">
+<li>Fill in the worksheet. How many bits is the DCI payload? Assume that the size alignment of Chapter 5 adds no padding.</li>
+<li>The PDCCH appends a 24-bit CRC. How many bits enter the polar encoder, and what is the code rate at aggregation level 4?</li>
+<li>Name one RRC change that would shrink this DCI and one that would grow it.</li>
+</ol>
+<p class="hint">Hints: the type 1 FDRA needs ⌈log<sub>2</sub>(N(N+1)/2)⌉ bits for an N-PRB BWP. The BWP indicator counts the dedicated BWPs plus one when there are at most three. A REG has 12 REs, of which 3 carry PDCCH DMRS, and PDCCH uses QPSK.</p>
+
+<h2>Exercise 2: decode the bits</h2>
+<p>In slot 10 the UE finds a PDCCH candidate whose CRC checks with its C-RNTI. Once the CRC is removed, these 51 bits remain, first bit first:</p>
+<div class="dump"> 1–16   11010000 11010101
+17–32   11001010 01000110
+33–48   00010011 10111000
+49–51   000</div>
+<p>The fields are packed in the order of the table, the first field in the first bit, each field most significant bit first (TS 38.212 clause 7.3.1).</p>
+<ol type="a">
+<li>Split the string into fields, using your widths from Exercise 1.</li>
+<li>Which BWP does the DCI address? Is it a BWP switch?</li>
+<li>Which PRBs carry the PDSCH? Invert the RIV formula of Chapter 6: try the first branch, and if the allocation it gives does not fit in the BWP, use the second.</li>
+<li>In which slot and which symbols is the PDSCH? Invert the SLIV of the TDRA row in the same way.</li>
+<li>What are the modulation and code rate? Which HARQ process is it, and does it carry new data?</li>
+<li>When and on which PUCCH resource does the UE report HARQ-ACK? What happens to the PUCCH transmit power?</li>
+<li>How many layers, on which DMRS ports? What is on the odd subcarriers of the DMRS symbol?</li>
+<li>What do the last six bits tell the UE?</li>
+</ol>
+<p class="hint">Hints: counter DAI field values 00, 01, 10 and 11 mean 1, 2, 3 and 4 (TS 38.213 Table 9.1.3-1); TPC field values 0 to 3 mean −1, 0, +1 and +3 dB (Table 7.2.1-1); with at most 8 resources in a PUCCH resource set, the PRI value is the resource index; the antenna-port value indexes TS 38.212 Table 7.3.1.2.2-1 (type 1, one symbol), where values 0–2 use one CDM group without data and 3–11 use two; the timing indicator value n selects entry n + 1 of <span class="mono">dl-DataToUL-ACK</span>.</p>
+
+<h2>Exercise 3: the transport block</h2>
+<p>The UE now knows everything it needs to compute the transport block size, and so does the gNB, which has to fill the block with exactly that many bits. The PDSCH you decoded uses the slot drawn in <span class="xref" data-ref="fig-slotgrid"></span>: two CORESET symbols, a type A PDSCH in symbols 2–13, and one front-loaded DMRS symbol of type 1 with both CDM groups counted as overhead. Use the procedure of Chapter 6.</p>
+<ol type="a">
+<li>Compute N′<sub>RE</sub>, N<sub>info</sub>, the TBS and the number of LDPC code blocks. Which base graph is used, and how many bytes can the MAC fill?</li>
+<li>A later slot carries a PDSCH for the same UE with exactly the same DCI fields except the allocation: 12 PRBs. Show that this transport block is 2112 bytes. You will need it in Exercise 4.</li>
+</ol>
+
+<h2>Exercise 4: read the MAC PDU</h2>
+<p>Here is the 2112-byte MAC PDU of that 12-PRB transport block, as a trace tool would show it: offsets in hexadecimal, 16 bytes to a row. Bytes inside MAC SDUs are shown as <span class="mono">xx</span>, and rows with nothing new in them are cut (⋮).</p>
+<div class="dump">0000  3D 21 3C 44 05 78 xx xx  xx xx xx xx xx xx xx xx
+0010  xx xx xx xx xx xx xx xx  xx xx xx xx xx xx xx xx
+ ⋮
+0570  xx xx xx xx xx xx xx xx  xx xx xx xx xx xx 05 C8
+0580  xx xx xx xx xx xx xx xx  xx xx xx xx xx xx xx xx
+ ⋮
+0640  xx xx xx xx xx xx xx xx  3F 00 00 00 00 00 00 00
+0650  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00
+ ⋮
+0830  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00</div>
+<ol type="a">
+<li>Walk the PDU. For every subPDU give its offset, its subheader bytes, the LCID and its meaning, the length, and the offset where its payload ends.</li>
+<li>What does the first control element ask the UE to do? Express the change in T<sub>c</sub> and in microseconds.</li>
+<li>How many padding bytes are there? Why does the padding subheader have no length field?</li>
+<li>What does the UE do when it processes the second subPDU?</li>
+<li>Both MAC CEs come before the MAC SDUs. Was that the gNB's choice?</li>
+<li>The 1400-byte SDU has a 3-byte subheader and the 200-byte SDU a 2-byte one. Must a UE also accept a 3-byte subheader on a 200-byte SDU?</li>
+</ol>
+<p class="hint">Hints: <span class="xref" data-ref="tab-lcid"></span> lists the DL-SCH LCIDs. In an R/F/LCID/L subheader, the first byte holds R (bit 7), F (bit 6) and the 6-bit LCID. T<sub>c</sub> = 1/(480 000 × 4096) s ≈ 0.509 ns.</p>
+
+<h2>Exercise 5: build the HARQ-ACK codebook</h2>
+<p>Back to the start of the TDD period. The gNB schedules the UE in all three downlink slots, each time with K0 = 0, and wants all three HARQ-ACKs in uplink slot 14 on PUCCH resource indicator 001 (<span class="xref" data-ref="fig-wsharq"></span>).</p>
+<figure id="fig-wsharq">
+<svg class="d" viewBox="0 0 680 212" xmlns="http://www.w3.org/2000/svg">
+  <text x="81.0" y="18" text-anchor="middle" class="ts tb">slot 10 · D</text>
+  <text x="211.0" y="18" text-anchor="middle" class="ts tb">slot 11 · D</text>
+  <text x="341.0" y="18" text-anchor="middle" class="ts tb">slot 12 · D</text>
+  <text x="471.0" y="18" text-anchor="middle" class="ts tb">slot 13 · S</text>
+  <text x="601.0" y="18" text-anchor="middle" class="ts tb">slot 14 · U</text>
+  <rect x="20" y="28" width="122" height="80" class="f-white"/>
+  <rect x="22" y="30" width="16" height="76" class="f-orange"/>
+  <text x="30" y="68.0" text-anchor="middle" class="tx tor" transform="rotate(-90 30 68.0)" dy="3">DCI</text>
+  <rect x="40" y="30" width="100" height="76" class="f-blue"/>
+  <text x="90.0" y="54" text-anchor="middle" class="ts tb">PDSCH</text>
+  <text x="90.0" y="70" text-anchor="middle" class="tx">HARQ process 6</text>
+  <text x="90.0" y="86" text-anchor="middle" class="tx">counter DAI field: ??</text>
+  <rect x="150" y="28" width="122" height="80" class="f-white"/>
+  <rect x="152" y="30" width="16" height="76" class="f-orange"/>
+  <text x="160" y="68.0" text-anchor="middle" class="tx tor" transform="rotate(-90 160 68.0)" dy="3">DCI</text>
+  <rect x="170" y="30" width="100" height="76" class="f-blue"/>
+  <text x="220.0" y="54" text-anchor="middle" class="ts tb">PDSCH</text>
+  <text x="220.0" y="70" text-anchor="middle" class="tx">HARQ process 7</text>
+  <text x="220.0" y="86" text-anchor="middle" class="tx">counter DAI field: ??</text>
+  <rect x="280" y="28" width="122" height="80" class="f-white"/>
+  <rect x="282" y="30" width="16" height="76" class="f-orange"/>
+  <text x="290" y="68.0" text-anchor="middle" class="tx tor" transform="rotate(-90 290 68.0)" dy="3">DCI</text>
+  <rect x="300" y="30" width="100" height="76" class="f-blue"/>
+  <text x="350.0" y="54" text-anchor="middle" class="ts tb">PDSCH</text>
+  <text x="350.0" y="70" text-anchor="middle" class="tx">HARQ process 8</text>
+  <text x="350.0" y="86" text-anchor="middle" class="tx">counter DAI field: ??</text>
+  <rect x="410" y="28" width="87.1" height="80" class="f-gray"/>
+  <text x="453.6" y="64" text-anchor="middle" class="tx">symbols 0–9</text>
+  <text x="453.6" y="78" text-anchor="middle" class="tx">downlink</text>
+  <rect x="497.1" y="28" width="17.4" height="80" class="f-white"/>
+  <text x="505.9" y="72" text-anchor="middle" class="tx">F</text>
+  <rect x="514.6" y="28" width="17.4" height="80" class="f-green"/>
+  <text x="523.3" y="72" text-anchor="middle" class="tx">U</text>
+  <rect x="540" y="28" width="122" height="80" class="f-green"/>
+  <text x="601.0" y="54" text-anchor="middle" class="ts tb">PUCCH</text>
+  <text x="601.0" y="70" text-anchor="middle" class="tx">HARQ-ACK codebook</text>
+  <text x="601.0" y="86" text-anchor="middle" class="tx">PRI = 001 in every DCI</text>
+  <path d="M90.0 108 C90.0 188, 560 188, 560 111" class="ln a"/>
+  <path d="M220.0 108 C220.0 168, 590 168, 590 111" class="ln a"/>
+  <path d="M350.0 108 C350.0 148, 620 148, 620 111" class="ln a"/>
+  <text x="85.0" y="128" text-anchor="end" class="tx tb">K1 = ?</text>
+  <text x="215.0" y="128" text-anchor="end" class="tx tb">K1 = ?</text>
+  <text x="345.0" y="128" text-anchor="end" class="tx tb">K1 = ?</text>
+  <text x="340" y="204" text-anchor="middle" class="ts tm">dl-DataToUL-ACK = {1, 2, 3, 4} · K0 = 0 in all three DCIs · dynamic (Type-2) codebook</text>
+</svg>
+<figcaption>The scheduling plan for Exercise 5: three PDSCHs in the three downlink slots of one TDD period, all reporting HARQ-ACK in the uplink slot. The K1 values and the counter DAI fields are for you to fill in.</figcaption>
+</figure>
+<ol type="a">
+<li>For each DCI, give K1, the 2-bit PDSCH-to-HARQ feedback timing field and the 2-bit counter DAI field.</li>
+<li>All three DCIs arrive, but the PDSCH in slot 11 fails its CRC. Which bits does the UE send, in which order, and on which PUCCH resource set and format?</li>
+<li>Now suppose instead that the UE misses the DCI in slot 11 altogether. What does it send, and how does it know?</li>
+<li>Now suppose it misses the DCI in slot 12 instead. What does it send, and where? What does the gNB find on the PUCCH resource it expected?</li>
+<li>Repeat (d) with <span class="mono">pdsch-HARQ-ACK-Codebook</span> semiStatic. How many bits does the UE send in slot 14, in which order? What changes in your answer to Exercise 1?</li>
+</ol>
+<p class="hint">Hint for (e): the Type-1 codebook has one entry per slot that could carry a PDSCH reporting in slot 14. A TDRA row does not count in a slot if any of its symbols is configured as uplink there, so check each row against slot 13.</p>
+
+<div class="nutshell"><h4>Chapter 15 in a nutshell</h4><ul>
+<li>DCI: size every field from the configuration first; only then split the bits, in table order, MSB first.</li>
+<li>RIV and SLIV: try the first branch; if the result does not fit, the second branch applies.</li>
+<li>TBS: N′<sub>RE</sub> subtracts DMRS REs, including empty CDM groups, and <span class="mono">xOverhead</span>, nothing else.</li>
+<li>MAC PDU: subheader → LCID → fixed size or F and L → jump; CEs first, padding last and without L.</li>
+<li>Type-2 codebook: its size follows the DCIs received; the DAI catches gaps, but on one cell not a missed last DCI. Type-1: its size follows the configuration.</li>
+</ul></div>
+</section>
 
 <!-- ===================== APPENDIX A ===================== -->
 <section class="chapter appendix" data-num="A" data-short="Answers to the quick checks">
@@ -2757,7 +3025,8 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <li>A PDCCH on or for the SCell indicating a downlink assignment or uplink grant, and a MAC PDU sent or received on a configured grant or assignment of the SCell. A PUCCH SCell carries feedback for its whole group, so it must not disappear silently by timer.</li>
 <li>A deactivated SCell needs a MAC CE, the activation delay and CSI ramp-up before use. A dormant SCell is activated, measured and reported on, and keeps its beam; a single DCI moves it to a non-dormant BWP with valid CSI.</li>
 <li>No. The carrier indicator field exists only in the non-fallback formats: DCI 0_1 and 1_1, and in Release 16 also 0_2 and 1_2. Fallback formats 0_0 and 1_0 have no CIF.</li>
-<li>Four: PCell and a PUCCH SCell in the MCG, PSCell and a PUCCH SCell in the SCG, where configured and supported.</li>
+<li>Two: the PCell and the PSCell. TS 38.331 allows only one PUCCH group per cell group in NR-DC, so neither cell group can add a PUCCH SCell; two PUCCH groups are an NR CA feature within one cell group.</li>
+<li>No: each position of the matrix is one option, and neither position has a non-zero uplink ID on both bands. Yes: position 1 has downlink on both bands, and n78's per-CC set allows 4 layers. The n28 carrier is limited to 2 layers by its own per-CC set.</li>
 </ol>
 <h3>Chapter 10</h3>
 <ol class="ans">
@@ -2799,6 +3068,84 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 <li>NR carries delay-critical GBR flows with packet delay budgets of a few milliseconds, and its TDD patterns, beams and DRX make transmission opportunities irregular, so head-of-line delay can grow quickly.</li>
 <li>The K1 for the first downlink slot of the period (the largest K1): missing from <span class="mono">dl-DataToUL-ACK</span> or computed wrongly, so its HARQ-ACK lands in a non-uplink slot or an unconfigured PUCCH.</li>
 </ol>
+<h3>Chapter 15: workshop solutions</h3>
+<h4>Exercise 1</h4>
+<table>
+<thead><tr><th style="width:40%">Field</th><th style="width:9%">Bits</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Identifier for DCI formats</td><td>1</td><td>Always present</td></tr>
+<tr><td>Carrier indicator</td><td>0</td><td>No cross-carrier scheduling</td></tr>
+<tr><td>Bandwidth part indicator</td><td>1</td><td>One dedicated BWP: n<sub>BWP</sub> = 1 + 1 = 2, ⌈log<sub>2</sub> 2⌉ = 1</td></tr>
+<tr><td>Frequency-domain resource assignment</td><td>16</td><td>Type 1, N = 273: ⌈log<sub>2</sub>(273 · 274/2)⌉ = ⌈log<sub>2</sub> 37 401⌉ = 16</td></tr>
+<tr><td>Time-domain resource assignment</td><td>2</td><td>Four rows</td></tr>
+<tr><td>VRB-to-PRB mapping</td><td>0</td><td>No interleaver</td></tr>
+<tr><td>PRB bundling size indicator</td><td>0</td><td>Static bundling</td></tr>
+<tr><td>Rate matching indicator, ZP CSI-RS trigger</td><td>0 + 0</td><td>Not configured</td></tr>
+<tr><td>TB1: MCS, NDI, RV</td><td>8</td><td>5 + 1 + 2</td></tr>
+<tr><td>TB2</td><td>0</td><td>One codeword</td></tr>
+<tr><td>HARQ process number</td><td>4</td><td>Always 4 bits in Release 15 and 16</td></tr>
+<tr><td>Downlink assignment index</td><td>2</td><td>Dynamic codebook, one serving cell: counter DAI only</td></tr>
+<tr><td>TPC for PUCCH, PUCCH resource indicator</td><td>2 + 3</td><td>Fixed</td></tr>
+<tr><td>PDSCH-to-HARQ feedback timing</td><td>2</td><td>Four K1 values</td></tr>
+<tr><td>Antenna port(s)</td><td>4</td><td>Type 1, len1: Table 7.3.1.2.2-1</td></tr>
+<tr><td>TCI</td><td>3</td><td><span class="mono">tci-PresentInDCI</span> enabled</td></tr>
+<tr><td>SRS request</td><td>2</td><td>No SUL</td></tr>
+<tr><td>CBG fields</td><td>0</td><td>No CBG</td></tr>
+<tr><td>DMRS sequence initialisation</td><td>1</td><td>Fixed</td></tr>
+<tr><td><b>Total</b></td><td><b>51</b></td><td></td></tr>
+</tbody></table>
+<p>(b) 51 + 24 = 75 bits enter the polar encoder. Aggregation level 4 is 4 CCEs × 6 REGs × 9 data REs × 2 bits = 432 coded bits, a code rate of about 0.17.</p>
+<p>(c) Shrink: switching to the semi-static codebook removes the 2 DAI bits, and disabling <span class="mono">tci-PresentInDCI</span> removes 3. Grow: a second dedicated BWP makes n<sub>BWP</sub> = 3 and the BWP indicator 2 bits; an interleaver adds the VRB-to-PRB bit; a fifth TDRA row makes that field 3 bits.</p>
+
+<h4>Exercise 2</h4>
+<table>
+<thead><tr><th style="width:11%">Bits</th><th style="width:21%">Field</th><th style="width:19%">Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Identifier</td><td>1</td><td>Downlink DCI</td></tr>
+<tr><td>2</td><td>BWP indicator</td><td>1</td><td>BWP-Id 1, the active BWP: no switch</td></tr>
+<tr><td>3–18</td><td>FDRA</td><td>17 239</td><td>17 239 = 273 × 63 + 40: L = 64 PRBs from RB<sub>start</sub> = 40. The first branch is valid (63 ≤ 136 and 40 + 64 ≤ 273), so PRBs 40–103 of BWP 1; without interleaving, VRB = PRB</td></tr>
+<tr><td>19–20</td><td>TDRA</td><td>00</td><td>Row 1: K0 = 0, so slot 10; type A; SLIV 53 → S = 2, L = 12: symbols 2–13</td></tr>
+<tr><td>21–25</td><td>MCS</td><td>10100 = 20</td><td>256QAM table: Q<sub>m</sub> = 8, R = 682.5/1024 ≈ 0.667</td></tr>
+<tr><td>26</td><td>NDI</td><td>1</td><td>Toggled from 0: a new transport block</td></tr>
+<tr><td>27–28</td><td>RV</td><td>00</td><td>Redundancy version 0, as expected for new data</td></tr>
+<tr><td>29–32</td><td>HARQ process</td><td>0110</td><td>Process 6</td></tr>
+<tr><td>33–34</td><td>DAI</td><td>00</td><td>Counter DAI = 1: the first PDSCH of this codebook</td></tr>
+<tr><td>35–36</td><td>TPC</td><td>01</td><td>0 dB: PUCCH power unchanged</td></tr>
+<tr><td>37–39</td><td>PRI</td><td>001</td><td>The second resource of the PUCCH resource set chosen by the payload size. One HARQ-ACK bit alone selects set 0: a format 1 resource</td></tr>
+<tr><td>40–41</td><td>K1 indicator</td><td>11</td><td>Fourth entry of {1, 2, 3, 4}: K1 = 4, so HARQ-ACK in slot 14, the uplink slot</td></tr>
+<tr><td>42–45</td><td>Antenna ports</td><td>0111 = 7</td><td>Two CDM groups without data, ports 1000 and 1001: two layers. The odd subcarriers of symbol 2 stay empty</td></tr>
+<tr><td>46–48</td><td>TCI</td><td>000</td><td>The TCI state that the activation MAC CE mapped to codepoint 0 (Chapter 10)</td></tr>
+<tr><td>49–50</td><td>SRS request</td><td>00</td><td>No aperiodic SRS</td></tr>
+<tr><td>51</td><td>DMRS sequence init.</td><td>0</td><td>n<sub>SCID</sub> = 0</td></tr>
+</tbody></table>
+<p>SLIV 53 in detail: 53 = 14 × 3 + 11, so the first branch would give S = 11 and L = 4, which ends after symbol 13 and is therefore impossible. The second branch gives 14 − L + 1 = 3, so L = 12, and 13 − S = 11, so S = 2.</p>
+
+<h4>Exercise 3</h4>
+<p>(a) N′<sub>RE</sub> = 12 × 12 − 12 = 132 (one DMRS symbol with both CDM groups counted; <span class="mono">xOverhead</span> 0). N<sub>RE</sub> = 132 × 64 = 8448. N<sub>info</sub> = 8448 × 0.6665 × 8 × 2 = 90 090. Quantise: n = ⌊log<sub>2</sub> 90 066⌋ − 5 = 11, N′<sub>info</sub> = 2048 × round(43.98) = 90 112. Since R &gt; 1/4 and N′<sub>info</sub> &gt; 8424, C = ⌈90 136/8424⌉ = 11 and TBS = 88 × ⌈90 136/88⌉ − 24 = 88 × 1025 − 24 = <b>90 176 bits</b>, which is 11 272 bytes for the MAC to fill. The base graph is BG1, because A &gt; 3824 and R &gt; 0.25. The 11 code blocks carry 8224 bits each, including their own 24-bit CRC. It is the same transport block as in the Chapter 14 story.</p>
+<p>(b) N<sub>RE</sub> = 132 × 12 = 1584 and N<sub>info</sub> = 16 891.9. n = ⌊log<sub>2</sub> 16 867.9⌋ − 5 = 9 and N′<sub>info</sub> = 512 × round(32.95) = 16 896. C = ⌈16 920/8424⌉ = 3, so TBS = 24 × ⌈16 920/24⌉ − 24 = 24 × 705 − 24 = 16 896 bits = 2112 bytes.</p>
+
+<h4>Exercise 4</h4>
+<table>
+<thead><tr><th style="width:11%">Offset</th><th style="width:15%">Subheader</th><th>Meaning</th><th style="width:20%">Payload</th></tr></thead>
+<tbody>
+<tr><td>0000</td><td>3D</td><td>LCID 61: Timing Advance Command, fixed 1 byte</td><td>21 at 0001</td></tr>
+<tr><td>0002</td><td>3C</td><td>LCID 60: DRX Command, zero length</td><td>none</td></tr>
+<tr><td>0003</td><td>44 05 78</td><td>R = 0, F = 1, LCID 4; L = 0x0578 = 1400</td><td>0006–057D</td></tr>
+<tr><td>057E</td><td>05 C8</td><td>R = 0, F = 0, LCID 5; L = 0xC8 = 200</td><td>0580–0647</td></tr>
+<tr><td>0648</td><td>3F</td><td>LCID 63: padding</td><td>0649–083F</td></tr>
+</tbody></table>
+<p>(b) 0x21 = 00 100001: TAG ID 0, T<sub>A</sub> = 33. N<sub>TA</sub> changes by (33 − 31) × 16 × 64/2 = 1024 T<sub>c</sub> ≈ 0.52 µs: the UE transmits that much earlier, and it starts or restarts the <span class="mono">timeAlignmentTimer</span> of TAG 0.</p>
+<p>(c) 0x083F − 0x0649 + 1 = 503 bytes; check: 2 + 1 + 3 + 1400 + 2 + 200 + 1 + 503 = 2112. Padding is always the last subPDU, so it simply runs to the end of the transport block and needs no length.</p>
+<p>(d) It stops <span class="mono">drx-onDurationTimer</span> and <span class="mono">drx-InactivityTimer</span>. With a short DRX cycle configured, it starts <span class="mono">drx-ShortCycleTimer</span> and uses the short cycle; otherwise it uses the long cycle. It still sends the HARQ-ACK for this PDSCH.</p>
+<p>(e) No: TS 38.321 clause 6.1.2 places downlink MAC CEs before any MAC SDU and padding at the end.</p>
+<p>(f) Yes. TS 38.321 says only that F gives the size of L; it does not reserve the 16-bit form for long SDUs, so a parser must follow F rather than the length. Builders use the 8-bit form whenever the length fits, to save a byte.</p>
+
+<h4>Exercise 5</h4>
+<p>(a) Slot 10: K1 = 4, field 11, counter DAI 1 (field 00). Slot 11: K1 = 3, field 10, DAI 2 (01). Slot 12: K1 = 2, field 01, DAI 3 (10).</p>
+<p>(b) [ACK, NACK, ACK], in counter DAI order. Three bits exceed 2, so the UE uses resource set 1, and PRI 001 selects its second resource, a format 2 resource.</p>
+<p>(c) [ACK, NACK, ACK] again, on the same resource. The UE sees counter DAI 1 and then 3, so it knows one DCI is missing between them and puts a NACK in position 2. The gNB cannot tell a missed DCI from a failed decode; it retransmits in both cases.</p>
+<p>(d) The UE has seen DAIs 1 and 2 and nothing tells it that a third DCI existed, so it sends two bits, [ACK, ACK]. Two bits select resource set 0, and the PRI of the last DCI it received (slot 11, 001) picks the second format 1 resource there. The gNB expected three bits on a format 2 resource of set 1 and finds DTX. A gNB that also checks the set 0 resource for the same PRI recovers the two ACKs and concludes that the slot 12 DCI was missed; a simpler one sees only DTX and retransmits all three. This recovery is gNB implementation, not specification.</p>
+<p>(e) With K1 ∈ {1, 2, 3, 4}, the candidate slots are 10, 11, 12 and 13, ordered from the largest K1 down, that is in slot order. Slots 10–12 are downlink, so every row is valid and each gives one occasion. In slot 13, rows 1–3 end in symbol 13 and overlap the uplink symbols 12–13, so they are removed. Row 4 (type B, symbols 4–10) touches only downlink and flexible symbols, so slot 13 still has one occasion. The codebook therefore has 4 bits: [ACK, ACK, NACK, NACK], with NACK for the missed slot 12 and for the unscheduled slot 13. Four bits again select resource set 1, exactly as the gNB expects: the missed DCI changes no size. The price is a fixed codebook full of NACKs. In Exercise 1 the 2-bit DAI disappears and DCI 1_1 shrinks to 49 bits.</p>
 </section>
 
 <!-- ===================== APPENDIX B ===================== -->
@@ -2921,6 +3268,148 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
 </tbody></table>
 <div class="key box"><span class="tag">Reading tip</span><p>Read the MAC (38.321) with the RRC ASN.1 (38.331) open beside it: almost every MAC procedure begins with “if configured with…”, and the field descriptions in 38.331 often contain behaviour that is not repeated elsewhere. And always note the specification version: a feature you read about in v17 may not exist in the v15 your product implements.</p></div>
 <p class="droppable" style="margin-top:8mm; text-align:center; font-style:italic; color:#5d6676">— End —</p>
+</section>
+
+<!-- ===================== APPENDIX D ===================== -->
+<section class="chapter appendix" data-num="D" data-short="RRC configuration map">
+<div class="chap-open">
+  <div class="cnum">Appendix D</div>
+  <h1>RRC Configuration Map</h1>
+  <p class="epi">Every DCI field width, every timer and every table the scheduler uses comes from an RRC parameter somewhere. This appendix is the map: where each one lives, what it controls, and which chapter explains it.</p>
+</div>
+
+<h2>The tree</h2>
+<p>RRC configures the downlink MAC through two containers in <span class="mono">RRCReconfiguration</span>: <span class="mono">masterCellGroup</span> and, in dual connectivity, <span class="mono">secondaryCellGroup</span>. Both are a <span class="mono">CellGroupConfig</span>. Configuration is a tree, and most RRC messages after the first are <em>deltas</em> against what the UE already stores.</p>
+<figure id="fig-rrcmap">
+<svg class="d" viewBox="0 0 680 418" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="30" width="214" height="228.0" rx="4" class="f-gray"/>
+  <text x="12" y="45" class="ts tb">CellGroupConfig</text>
+  <text x="210" y="45" text-anchor="end" class="tx tm">one per cell group</text>
+  <text x="14" y="61" class="tx tb">rlc-BearerToAddModList</text>
+  <text x="24" y="73.5" class="tx">RLC-BearerConfig: logicalChannelIdentity,</text>
+  <text x="24" y="86.0" class="tx">rlc-Config, mac-LogicalChannelConfig</text>
+  <text x="14" y="98.5" class="tx tb">mac-CellGroupConfig</text>
+  <text x="24" y="111.0" class="tx">drx-Config, tag-Config, bsr-Config,</text>
+  <text x="24" y="123.5" class="tx">schedulingRequestConfig, phr-Config</text>
+  <text x="14" y="136.0" class="tx tb">physicalCellGroupConfig</text>
+  <text x="24" y="148.5" class="tx">pdsch-HARQ-ACK-Codebook, cs-RNTI,</text>
+  <text x="24" y="161.0" class="tx">mcs-C-RNTI, harq-ACK-SpatialBundlingPUCCH</text>
+  <text x="14" y="173.5" class="tx tb">spCellConfig</text>
+  <text x="24" y="186.0" class="tx">servCellIndex, reconfigurationWithSync,</text>
+  <text x="24" y="198.5" class="tx">spCellConfigDedicated</text>
+  <text x="14" y="211.0" class="tx tb">sCellToAddModList</text>
+  <text x="24" y="223.5" class="tx">SCellConfig: sCellIndex, sCellState-r16,</text>
+  <text x="24" y="236.0" class="tx">sCellConfigCommon,</text>
+  <text x="24" y="248.5" class="tx">sCellConfigDedicated</text>
+  <rect x="233" y="30" width="214" height="253.0" rx="4" class="f-blue"/>
+  <text x="241" y="45" class="ts tb">ServingCellConfig</text>
+  <text x="439" y="45" text-anchor="end" class="tx tm">per serving cell</text>
+  <text x="243" y="61" class="tx tb">initialDownlinkBWP</text>
+  <text x="243" y="73.5" class="tx tb">downlinkBWP-ToAddModList</text>
+  <text x="253" y="86.0" class="tx">BWP-Downlink: bwp-Id, bwp-Common,</text>
+  <text x="253" y="98.5" class="tx">bwp-Dedicated</text>
+  <text x="243" y="111.0" class="tx tb">firstActiveDownlinkBWP-Id,</text>
+  <text x="243" y="123.5" class="tx tb">defaultDownlinkBWP-Id, bwp-InactivityTimer</text>
+  <text x="243" y="136.0" class="tx tb">pdsch-ServingCellConfig</text>
+  <text x="253" y="148.5" class="tx">nrofHARQ-ProcessesForPDSCH, xOverhead,</text>
+  <text x="253" y="161.0" class="tx">codeBlockGroupTransmission, pucch-Cell,</text>
+  <text x="253" y="173.5" class="tx">maxMIMO-Layers, processingType2Enabled</text>
+  <text x="243" y="186.0" class="tx tb">csi-MeasConfig</text>
+  <text x="243" y="198.5" class="tx tb">uplinkConfig</text>
+  <text x="253" y="211.0" class="tx">BWP-UplinkDedicated: pucch-Config</text>
+  <text x="253" y="223.5" class="tx">(dl-DataToUL-ACK, resource sets),</text>
+  <text x="253" y="236.0" class="tx">beamFailureRecoveryConfig</text>
+  <text x="243" y="248.5" class="tx tb">sCellDeactivationTimer, tag-Id,</text>
+  <text x="243" y="261.0" class="tx tb">crossCarrierSchedulingConfig</text>
+  <text x="243" y="273.5" class="tx tb">dormantBWP-Config-r16, lte-CRS-ToMatchAround</text>
+  <rect x="233" y="297.0" width="214" height="90.5" rx="4" class="f-gray"/>
+  <text x="241" y="312.0" class="ts tb">ServingCellConfigCommon</text>
+  <text x="243" y="328.0" class="tx tm">in SIB1 for the SpCell, in</text>
+  <text x="243" y="340.5" class="tx tm">sCellConfigCommon for an SCell</text>
+  <text x="243" y="353.0" class="tx">ssb-PositionsInBurst, dmrs-TypeA-Position,</text>
+  <text x="243" y="365.5" class="tx">tdd-UL-DL-ConfigurationCommon,</text>
+  <text x="243" y="378.0" class="tx">downlinkConfigCommon (initial BWP)</text>
+  <rect x="462" y="30" width="214" height="253.0" rx="4" class="f-orange"/>
+  <text x="470" y="45" class="ts tb">BWP-DownlinkDedicated</text>
+  <text x="668" y="45" text-anchor="end" class="tx tm">per BWP</text>
+  <text x="472" y="61" class="tx tb">pdcch-Config</text>
+  <text x="482" y="73.5" class="tx">controlResourceSetToAddModList</text>
+  <text x="482" y="86.0" class="tx">(duration, frequencyDomainResources,</text>
+  <text x="482" y="98.5" class="tx">tci-PresentInDCI, TCI states)</text>
+  <text x="482" y="111.0" class="tx">searchSpacesToAddModList</text>
+  <text x="482" y="123.5" class="tx">(nrofCandidates, searchSpaceType,</text>
+  <text x="482" y="136.0" class="tx">monitoring periodicity and symbols)</text>
+  <text x="472" y="148.5" class="tx tb">pdsch-Config</text>
+  <text x="482" y="161.0" class="tx">pdsch-TimeDomainAllocationList,</text>
+  <text x="482" y="173.5" class="tx">resourceAllocation, rbg-Size, mcs-Table,</text>
+  <text x="482" y="186.0" class="tx">dmrs-DownlinkForPDSCH-MappingTypeA/B</text>
+  <text x="482" y="198.5" class="tx">(dmrs-Type, dmrs-AdditionalPosition),</text>
+  <text x="482" y="211.0" class="tx">tci-StatesToAddModList,</text>
+  <text x="482" y="223.5" class="tx">maxNrofCodeWordsScheduledByDCI</text>
+  <text x="472" y="236.0" class="tx tb">sps-Config</text>
+  <text x="472" y="248.5" class="tx tb">radioLinkMonitoringConfig</text>
+  <text x="482" y="261.0" class="tx">beamFailureInstanceMaxCount,</text>
+  <text x="482" y="273.5" class="tx">beamFailureDetectionTimer</text>
+  <rect x="462" y="297.0" width="214" height="90.5" rx="4" class="f-green"/>
+  <text x="470" y="312.0" class="ts tb">BWP-DownlinkCommon</text>
+  <text x="668" y="312.0" text-anchor="end" class="tx tm">per BWP</text>
+  <text x="472" y="328.0" class="tx">genericParameters: locationAndBandwidth,</text>
+  <text x="472" y="340.5" class="tx">subcarrierSpacing, cyclicPrefix</text>
+  <text x="472" y="353.0" class="tx">pdcch-ConfigCommon (CORESET#0,</text>
+  <text x="472" y="365.5" class="tx">common search spaces)</text>
+  <text x="472" y="378.0" class="tx">pdsch-ConfigCommon (TDRA list)</text>
+  <path d="M218 195.5 C 225.5 195.5, 225.5 40, 231 40" fill="none" class="lb ab"/>
+  <path d="M218 245.5 C 225.5 245.5, 225.5 40, 231 40" fill="none" class="lb ab"/>
+  <path d="M218 233.0 C 225.5 233.0, 225.5 307.0, 231 307.0" fill="none" class="lb ab"/>
+  <path d="M447 95.5 C 454.5 95.5, 454.5 40, 460 40" fill="none" class="lb ab"/>
+  <path d="M447 83.0 C 454.5 83.0, 454.5 307.0, 460 307.0" fill="none" class="lb ab"/>
+  <text x="4" y="407.5" class="ts tm">Arrows: “configured by”. Bold names are fields of the box they sit in; indented lines are their main sub-fields. Release 16 adds -r16 fields at most levels.</text>
+  <text x="4" y="16" class="ts tb">RRCReconfiguration → masterCellGroup / secondaryCellGroup (CellGroupConfig)</text>
+</svg>
+<figcaption>Where the downlink MAC parameters live in RRC (TS 38.331, Release 16 structure). Read it from left to right: a cell group holds MAC-level settings and its serving cells; a serving cell holds its BWPs and per-cell PDSCH settings; a BWP holds PDCCH, PDSCH, SPS and beam-failure detection settings.</figcaption>
+</figure>
+<div class="gotcha box"><span class="tag">Field note</span><p>What an absent field means is set per field by its “Need” code in the ASN.1 of TS 38.331. A <b>Need S</b> field that is absent always takes its specified default, in every message: 8 HARQ processes, pos2 for <span class="mono">dmrs-AdditionalPosition</span>, the 64QAM MCS table, xOverhead 0. These defaults cannot even be sent explicitly, because the enumerations have no n8 or pos2. A <b>Need M</b> field that is absent in a reconfiguration keeps its stored value, and an absent <b>Need R</b> field is released. A gNB that treats every absent field the same way, or rebuilds its view of the UE from the latest message alone, will disagree with the UE.</p></div>
+
+<h2>The cheat sheet</h2>
+<table id="tab-rrcmap">
+<caption>Downlink MAC parameters at a glance (TS 38.331)</caption>
+<thead><tr><th style="width:30%">Parameter</th><th style="width:22%">Lives in</th><th>Controls</th><th style="width:9%">Ch.</th></tr></thead>
+<tbody>
+<tr><td><span class="mono">dmrs-TypeA-Position</span></td><td>MIB; ServingCellConfigCommon</td><td>First DMRS symbol of a type A PDSCH (2 or 3); whether S = 3 is allowed</td><td>2, 6</td></tr>
+<tr><td><span class="mono">tdd-UL-DL-ConfigurationCommon</span></td><td>ServingCellConfigCommon (SIB1)</td><td>The cell’s TDD pattern; which K1 values make sense</td><td>2, 8</td></tr>
+<tr><td><span class="mono">ssb-PositionsInBurst</span></td><td>ServingCellConfigCommon</td><td>Which SSBs are transmitted; PDSCH rate matching around them</td><td>2, 10</td></tr>
+<tr><td><span class="mono">locationAndBandwidth, subcarrierSpacing</span></td><td>BWP (genericParameters)</td><td>Position, size and numerology of each BWP</td><td>3</td></tr>
+<tr><td><span class="mono">firstActiveDownlinkBWP-Id, defaultDownlinkBWP-Id, bwp-InactivityTimer</span></td><td>ServingCellConfig</td><td>BWP after configuration or activation; fallback BWP and its timer</td><td>3</td></tr>
+<tr><td><span class="mono">controlResourceSetToAddModList</span></td><td>PDCCH-Config</td><td>CORESETs: frequency resources, duration, CCE-REG mapping, TCI</td><td>5</td></tr>
+<tr><td><span class="mono">tci-PresentInDCI</span></td><td>ControlResourceSet</td><td>Whether DCI 1_1 carries the 3-bit TCI field</td><td>5, 10</td></tr>
+<tr><td><span class="mono">searchSpacesToAddModList</span></td><td>PDCCH-Config</td><td>Monitoring occasions, candidates per aggregation level, DCI formats</td><td>5</td></tr>
+<tr><td><span class="mono">pdsch-TimeDomainAllocationList</span></td><td>PDSCH-Config</td><td>TDRA rows: K0, mapping type, SLIV; sets the TDRA field width</td><td>6</td></tr>
+<tr><td><span class="mono">resourceAllocation, rbg-Size</span></td><td>PDSCH-Config</td><td>Type 0, type 1 or dynamicSwitch; RBG configuration 1 or 2</td><td>6</td></tr>
+<tr><td><span class="mono">mcs-Table</span></td><td>PDSCH-Config</td><td>64QAM (absent), 256QAM or low-SE MCS table</td><td>6</td></tr>
+<tr><td><span class="mono">dmrs-DownlinkForPDSCH-MappingTypeA/B</span></td><td>PDSCH-Config</td><td>DMRS type, additional positions (absent = pos2), max length</td><td>6, 8</td></tr>
+<tr><td><span class="mono">maxNrofCodeWordsScheduledByDCI</span></td><td>PDSCH-Config</td><td>One or two transport blocks; presence of the TB2 fields</td><td>6</td></tr>
+<tr><td><span class="mono">xOverhead</span></td><td>PDSCH-ServingCellConfig</td><td>N<sub>oh</sub> in the TBS calculation (absent = 0)</td><td>6</td></tr>
+<tr><td><span class="mono">lte-CRS-ToMatchAround</span></td><td>ServingCellConfig(Common)</td><td>PDSCH rate matching around LTE CRS for spectrum sharing</td><td>6</td></tr>
+<tr><td><span class="mono">logicalChannelIdentity</span></td><td>RLC-BearerConfig</td><td>The LCID of a bearer in MAC subheaders</td><td>7</td></tr>
+<tr><td><span class="mono">nrofHARQ-ProcessesForPDSCH</span></td><td>PDSCH-ServingCellConfig</td><td>Number of DL HARQ processes (absent = 8)</td><td>8</td></tr>
+<tr><td><span class="mono">codeBlockGroupTransmission</span></td><td>PDSCH-ServingCellConfig</td><td>CBG-based retransmission and the CBGTI field</td><td>8</td></tr>
+<tr><td><span class="mono">pdsch-HARQ-ACK-Codebook</span></td><td>PhysicalCellGroupConfig</td><td>Type-1 (semiStatic) or Type-2 (dynamic) codebook; DAI field size</td><td>8</td></tr>
+<tr><td><span class="mono">dl-DataToUL-ACK</span></td><td>PUCCH-Config</td><td>The K1 set for DCI 1_1; sets the timing-indicator width</td><td>8</td></tr>
+<tr><td><span class="mono">resourceSetToAddModList</span></td><td>PUCCH-Config</td><td>PUCCH resource sets, chosen by payload size and PRI</td><td>8</td></tr>
+<tr><td><span class="mono">pucch-Cell</span></td><td>PDSCH-ServingCellConfig</td><td>Which cell carries this cell’s HARQ-ACK (its PUCCH group)</td><td>9</td></tr>
+<tr><td><span class="mono">sCellDeactivationTimer</span></td><td>ServingCellConfig</td><td>SCell deactivation after inactivity</td><td>9</td></tr>
+<tr><td><span class="mono">crossCarrierSchedulingConfig</span></td><td>ServingCellConfig</td><td>Own or other scheduling cell; cif-InSchedulingCell</td><td>9</td></tr>
+<tr><td><span class="mono">dormantBWP-Config-r16</span></td><td>ServingCellConfig</td><td>The dormant BWP for SCell dormancy</td><td>9</td></tr>
+<tr><td><span class="mono">tag-Id; tag-Config</span></td><td>ServingCellConfig; MAC-CellGroupConfig</td><td>Timing advance group of a cell; timeAlignmentTimer per TAG</td><td>7, 9</td></tr>
+<tr><td><span class="mono">tci-StatesToAddModList</span></td><td>PDSCH-Config</td><td>TCI states for PDSCH, activated by MAC CE</td><td>10</td></tr>
+<tr><td><span class="mono">csi-MeasConfig</span></td><td>ServingCellConfig</td><td>CSI-RS resources, CSI-IM, report configurations</td><td>10</td></tr>
+<tr><td><span class="mono">radioLinkMonitoringConfig</span></td><td>BWP-DownlinkDedicated</td><td>Beam failure detection RS, beamFailureInstanceMaxCount and timer</td><td>10</td></tr>
+<tr><td><span class="mono">beamFailureRecoveryConfig</span></td><td>BWP-UplinkDedicated</td><td>Candidate beams, CFRA preambles, recoverySearchSpaceId</td><td>10</td></tr>
+<tr><td><span class="mono">drx-Config</span></td><td>MAC-CellGroupConfig</td><td>DRX cycles and timers for the whole cell group</td><td>12</td></tr>
+<tr><td><span class="mono">sps-Config</span></td><td>BWP-DownlinkDedicated</td><td>SPS periodicity, HARQ processes and PUCCH resource</td><td>12</td></tr>
+<tr><td><span class="mono">cs-RNTI, mcs-C-RNTI</span></td><td>PhysicalCellGroupConfig</td><td>RNTI for SPS activation; RNTI selecting the low-SE MCS table</td><td>12, 13</td></tr>
+</tbody></table>
+<p>To use the map with a log, start from the symptom’s chapter, find the parameter, then find the <em>most recent</em> RRC message that set it. Remember that SCells and BWPs each carry their own copy of many of these fields.</p>
 </section>
 
 </template>
@@ -3182,6 +3671,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
         c.insertAdjacentHTML('afterbegin', tl + ' &nbsp;');
       });
     });
+    toc.push({cls:'tc tix', n:'', t:'Index', id:'index'});
     root.querySelectorAll('.xref[data-ref]').forEach(x => {
       x.textContent = labels[x.dataset.ref] || ('[?' + x.dataset.ref + ']');
     });
@@ -3198,6 +3688,229 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       ul.appendChild(li);
     });
     return ul;
+  }
+
+  /* curated index terms: [entry, pattern, mode]. mode 'h' = only headings and captions count */
+  const INDEX_TERMS = [
+    ['5QI', /\b5QI\b/],
+    ['Active time (DRX)', /active time/i],
+    ['Additional DMRS', /additional DMRS/i],
+    ['Aggregation level (PDCCH)', /aggregation levels?/i],
+    ['Antenna ports', /antenna ports?/i],
+    ['Band combination', /band combinations?/i],
+    ['Bandwidth part (BWP)', /bandwidth parts?/i, 'h'],
+    ['BWP, default', /default (DL |downlink )?BWP/i],
+    ['BWP, dormant', /dormant BWP/i],
+    ['BWP, initial', /initial (DL |downlink )?(BWP|bandwidth part)/i],
+    ['BWP switching', /BWP switch/i],
+    ['Base graph (LDPC)', /base graph/i],
+    ['Beam failure recovery', /beam failure/i],
+    ['Beam management', /beam management/i],
+    ['Blind decoding', /blind[- ]decod/i],
+    ['Carrier aggregation', /carrier aggregation/i, 'h'],
+    ['Carrier indicator field (CIF)', /carrier indicator|\bCIF\b/i],
+    ['CDM group without data', /CDM groups? without data/i],
+    ['CCE (control channel element)', /control channel elements?|\bCCEs?\b/],
+    ['Code block group (CBG)', /code block groups?|\bCBGs?\b/],
+    ['Code blocks (LDPC)', /code blocks?\b/i],
+    ['Common resource block (CRB)', /common resource blocks?|\bCRBs?\b/],
+    ['Common search space', /common search spaces?/i],
+    ['Contention resolution', /contention resolution/i],
+    ['CORESET', /\bCORESETs?\b|control resource set/],
+    ['CORESET#0', /CORESET ?#0/],
+    ['Counter DAI', /counter DAI/i],
+    ['CQI', /\bCQI\b/],
+    ['Cross-carrier scheduling', /cross-carrier scheduling/i],
+    ['C-RNTI', /\bC-RNTI\b/],
+    ['CS-RNTI', /\bCS-RNTI\b/],
+    ['CSI reporting', /\bCSI report/i],
+    ['CSI-RS', /\bCSI-RS\b/],
+    ['DAI (downlink assignment index)', /\bDAI\b|downlink assignment index/i],
+    ['DCI format 1_0', /\b1_0\b/],
+    ['DCI format 1_1', /\b1_1\b/],
+    ['DCI format 1_2', /\b1_2\b/],
+    ['DCI format 2_0 (slot format)', /\b2_0\b/],
+    ['DCI format 2_1 (preemption)', /\b2_1\b/],
+    ['DCI format 2_6 (wake-up)', /\b2_6\b/],
+    ['DCI formats', /DCI formats?/i, 'h'],
+    ['DCI size alignment', /size alignment|four different DCI sizes/i],
+    ['DL-SCH', /\bDL-SCH\b/],
+    ['DMRS', /\bDMRS\b|demodulation reference signal/, 'h'],
+    ['DRX', /\bDRX\b/, 'h'],
+    ['DRX Command MAC CE', /\bDRX Command\b/],
+    ['DRX cycle, short and long', /(short|long) (DRX )?cycle/i],
+    ['Dual connectivity', /dual connectivity/i],
+    ['eMBB', /\beMBB\b/],
+    ['EN-DC', /\bEN-DC\b/],
+    ['Extended LCID', /extended LCID|\beLCID\b/i],
+    ['FAPI', /\bFAPI\b/],
+    ['Feature sets', /feature sets?\b/i],
+    ['FR1, FR2', /\bFR[12]\b/],
+    ['Frequency-domain resource assignment (FDRA)', /frequency[- ]domain resource (assignment|allocation)|\bFDRA\b/i],
+    ['gNB-CU, gNB-DU', /\bgNB-(CU|DUs?)\b/],
+    ['HARQ entity', /HARQ entit/i],
+    ['HARQ process', /HARQ process/i],
+    ['HARQ-ACK codebook', /HARQ-ACK codebook/i],
+    ['HARQ-ACK codebook, Type-1 (semi-static)', /Type[- ]1(:| HARQ| codebook)|semi-static codebook/i],
+    ['HARQ-ACK codebook, Type-2 (dynamic)', /Type[- ]2(:| HARQ| codebook)|dynamic codebook|enhanced Type-2/i],
+    ['HARQ-ACK codebook, Type-3 (one-shot)', /Type-3/],
+    ['K0', /\bK0\b/],
+    ['K1', /\bK1\b/],
+    ['LCID', /\bLCID\b/, 'h'],
+    ['LDPC', /\bLDPC\b/],
+    ['Link adaptation', /link adaptation|\bOLLA\b/i],
+    ['Logical channel', /logical channels?/i],
+    ['Long DRX Command MAC CE', /Long DRX Command/],
+    ['MAC CE', /\bMAC CEs?\b|control elements?/, 'h'],
+    ['MAC entity', /MAC entit/i],
+    ['MAC PDU', /\bMAC PDUs?\b/],
+    ['Maximum data rate', /maximum data rate/i],
+    ['MAC subheader', /subheaders?/i],
+    ['MAC subPDU', /\bsubPDUs?\b/],
+    ['Mapping type A, B (PDSCH)', /mapping type [AB]\b/i],
+    ['MCS table', /MCS tables?|64QAM table|256QAM table|1024QAM table|Low[- ]SE/i],
+    ['MCS-C-RNTI', /\bMCS-C-RNTI\b/],
+    ['Mini-slot', /mini-slots?/i],
+    ['Monitoring occasion (PDCCH)', /monitoring occasions?/i],
+    ['Msg2 (random access response)', /\bMsg2\b|random access response/i],
+    ['Msg3', /\bMsg3\b/],
+    ['Msg4', /\bMsg4\b/],
+    ['MsgA, MsgB (2-step random access)', /\bMsg[AB]\b|2-step/],
+    ['MU-MIMO', /\bMU-MIMO\b/],
+    ['N1 (PDSCH processing time)', /\bN1\b|processing time/],
+    ['NDI', /\bNDI\b/],
+    ['Need codes (Need M, R, S)', /\bNeed [MRS]\b/],
+    ['NR-DC', /\bNR-DC\b/],
+    ['Numerology', /numerolog/i],
+    ['OFDM symbol', /OFDM symbols?/i],
+    ['Cyclic prefix', /cyclic prefix/i],
+    ['Padding (MAC)', /\bpadding\b/i],
+    ['PCell', /\bPCell\b/],
+    ['PDCCH', /\bPDCCH\b/, 'h'],
+    ['PDCCH order', /PDCCH order/],
+    ['PDSCH', /\bPDSCH\b/, 'h'],
+    ['PDSCH repetition', /PDSCH repetition|aggregation factor/i],
+    ['PDCP duplication', /duplication/i],
+    ['Point A', /Point A\b/],
+    ['Polar code', /\bpolar\b/i],
+    ['PRB bundling', /PRB bundling/i],
+    ['Preemption indication', /preemption/i],
+    ['Proportional fair', /proportional fair/i],
+    ['PSCell', /\bPSCell\b/],
+    ['PUCCH', /\bPUCCH\b/, 'h'],
+    ['PUCCH group, PUCCH SCell', /PUCCH (group|SCell)/i],
+    ['PUCCH resource indicator (PRI)', /PUCCH resource indicator|\bPRI\b/],
+    ['PUCCH resource set', /resource sets?\b/i],
+    ['Quasi co-location (QCL)', /quasi co-location|\bQCL\b/i],
+    ['RA-RNTI', /\bRA-RNTI\b/],
+    ['Random access', /random access|\bRACH\b/, 'h'],
+    ['Rate matching', /rate[- ]match/i],
+    ['Redundancy version (RV)', /redundancy versions?/i],
+    ['REG (resource element group)', /\bREGs?\b|resource element groups?/],
+    ['Resource block', /resource blocks?/i],
+    ['Resource element', /resource elements?\b/i],
+    ['Resource grid', /resource grid/i],
+    ['RIV (resource indication value)', /\bRIV\b|resource indication value/],
+    ['RLC', /\bRLC\b/, 'h'],
+    ['RNTI', /\bRNTIs?\b/, 'h'],
+    ['RRC states', /RRC_(IDLE|INACTIVE|CONNECTED)/],
+    ['SCell', /\bSCells?\b/, 'h'],
+    ['SCell activation', /SCell activation/i],
+    ['Scheduler (gNB)', /scheduler/i, 'h'],
+    ['SDAP', /\bSDAP\b/],
+    ['Search space set', /search spaces?/i],
+    ['SFN', /\bSFN\b/],
+    ['SI-RNTI, P-RNTI', /\b(SI|P)-RNTI\b/],
+    ['Slot format', /slot formats?/i],
+    ['SLIV (start and length indicator)', /\bSLIV\b/],
+    ['SPS (semi-persistent scheduling)', /\bSPS\b|semi-persistent/],
+    ['SSB', /\bSSBs?\b|SS\/PBCH/, 'h'],
+    ['Subcarrier spacing', /subcarrier spacing/i],
+    ['TCI state', /TCI states?/i],
+    ['TDD pattern', /TDD (pattern|period)|\bDDDSU\b/i],
+    ['Time-domain resource assignment (TDRA)', /\bTDRA\b|time[- ]domain resource (assignment|allocation)/i],
+    ['Timing advance', /timing advance/i],
+    ['Total DAI', /total DAI/i],
+    ['TPC command (PUCCH)', /\bTPC\b/],
+    ['Transport block size (TBS)', /[Tt]ransport block size|\bTBS\b/],
+    ['TRS (tracking reference signal)', /tracking reference signal|\bTRS\b/],
+    ['UE capability', /UE capabilit/i],
+    ['URLLC', /\bURLLC\b/],
+    ['VRB-to-PRB mapping', /VRB-to-PRB|interleav/i],
+    ['Wake-up signal', /wake-up signal|\bWUS\b/i],
+  ];
+
+  /* ---------- back-of-book index, built from the typeset pages ---------- */
+  function buildIndex(mainStart){
+    const lab = p => p.idx < mainStart ? roman(p.idx) : String(p.idx - mainStart + 1);
+    const scan = pages.filter(p => p.idx >= mainStart && p.chapter && !/^[AB]$/.test(p.chapter.num) &&
+      !p.el.classList.contains('part') && !p.el.classList.contains('blank'));
+    const txt = e => { if(!e.querySelector('.sn, .fn')) return e.textContent;
+      const c = e.cloneNode(true); c.querySelectorAll('.sn, .fn').forEach(x => x.remove()); return c.textContent; };
+    const join = els => els.map(txt).join('\n');
+    const data = scan.map(p => {
+      const q = sel => Array.from(p.body.querySelectorAll(sel)).filter(e => !e.closest('svg, .learn, .dump'));
+      const plain = p.body.cloneNode(true);
+      plain.querySelectorAll('svg, .dump, .sn, .fn').forEach(e => e.remove());
+      return { n:p.idx, label:lab(p),
+        head: join(q('h2, h3, caption, figcaption')),
+        strong: join(q('b, strong, .mono, h2, h3, caption, figcaption')),
+        plain: plain.textContent,
+        monos: q('.mono').map(e => e.textContent) };
+    });
+    const entries = new Map();
+    INDEX_TERMS.forEach(([name, re, mode]) => {
+      let hits = data.filter(d => re.test(mode === 'h' ? d.head : d.strong));
+      if(!hits.length && mode !== 'h') hits = data.filter(d => re.test(d.plain)).slice(0, 4);
+      if(hits.length) entries.set('t:' + name, { html:name.replace(/&/g,'&amp;').replace(/</g,'&lt;'), sort:name, hits });
+    });
+    // RRC parameters and IEs: every monospace identifier
+    const idre = /^[A-Za-z][A-Za-z0-9_-]*[A-Za-z0-9]$/;
+    data.forEach(d => d.monos.forEach(m => {
+      if(/[=(×·+≤<>]/.test(m)) return;
+      m.split(/[\s,;.\/]+/).forEach(tok => {
+        if(tok.length < 4 || !idre.test(tok) || !/[a-z_]/.test(tok) || !/[A-Z_0-9-]/.test(tok.slice(1))) return;
+        const k = 'm:' + tok;
+        if(!entries.has(k)) entries.set(k, { html:'<span class="ixm">' + tok + '</span>', sort:tok, hits:[] });
+        const e = entries.get(k); if(!e.hits.includes(d)) e.hits.push(d);
+      });
+    }));
+    const key = s => s.replace(/^[^A-Za-z0-9]+/, '').toLowerCase();
+    const list = Array.from(entries.values()).sort((a, b) => key(a.sort).localeCompare(key(b.sort), 'en'));
+    const refs = hits => {
+      hits = hits.slice().sort((a, b) => a.n - b.n);
+      const out = [];
+      for(let i = 0; i < hits.length; i++){
+        let j = i; while(j + 1 < hits.length && hits[j + 1].n === hits[j].n + 1) j++;
+        out.push(j > i ? hits[i].label + '–' + hits[j].label : hits[i].label);
+        i = j;
+      }
+      return out.slice(0, 10).join(', ');
+    };
+
+    chapterInfo = { num:'', title:'Index', short:'', label:'Index' };
+    ensureRecto();
+    newPage('flow opener nohead');
+    const open = document.createElement('div'); open.className = 'chap-open ixopen'; open.id = 'index';
+    open.innerHTML = '<div class="cnum">Back matter</div><h1>Index</h1><p class="epi">Page numbers point to the places where a term is defined or discussed most directly. RRC parameters and information elements are set in <span class="mono">monospace</span>. The answers in Appendix A and the acronym list in Appendix B are not indexed.</p>';
+    place(open);
+    const wrap = document.createElement('div'); wrap.className = 'ixwrap split';
+    let letter = '';
+    list.forEach(e => {
+      const c = key(e.sort).charAt(0);
+      const L = /[a-z]/.test(c) ? c.toUpperCase() : '0–9';
+      if(L !== letter){
+        letter = L;
+        const h = document.createElement('div'); h.className = 'ixl keepnext'; h.textContent = L;
+        wrap.appendChild(h);
+      }
+      const d = document.createElement('div'); d.className = 'ixe';
+      d.innerHTML = e.html + ' <span class="ixp">' + refs(e.hits) + '</span>';
+      wrap.appendChild(d);
+    });
+    place(wrap);
+    flushDeferred();
+    return list.length;
   }
 
   /* ---------- main build ---------- */
@@ -3262,6 +3975,8 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       }
     });
 
+    const nIndex = buildIndex(mainStart);
+
     // folios and running heads
     pages.forEach(p => {
       let label = '';
@@ -3272,7 +3987,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
       if(showNum) p.foot.innerHTML = '<span class="pn">' + label + '</span>';
       if(p.el.classList.contains('nohead')) return;
       let left = '', right = '';
-      const sect = p.idx < mainStart ? p.front : (p.chapter ? p.chapter.label + ' · ' + p.chapter.short : '');
+      const sect = p.idx < mainStart ? p.front : (p.chapter ? p.chapter.label + (p.chapter.short ? ' · ' + p.chapter.short : '') : '');
       if(sect){
         const ch = sect;
         if(!duplex){ left = BOOK_TITLE; right = ch; }
@@ -3291,7 +4006,7 @@ svg.d .hatch{ fill:url(#hatch); stroke:#475569; stroke-width:1; }
     });
     const n = book.querySelectorAll('.page').length;
     const over = book.querySelectorAll('.oversize').length;
-    statusEl.textContent = n + ' pages typeset' + (over ? (' · ' + over + ' oversize element(s)!') : '') + (duplex ? (compact ? ' (double-sided, compact)' : ' (double-sided)') : ' (single-sided)');
+    statusEl.textContent = n + ' pages typeset · ' + nIndex + ' index entries' + (over ? (' · ' + over + ' oversize element(s)!') : '') + (duplex ? (compact ? ' (double-sided, compact)' : ' (double-sided)') : ' (single-sided)');
     document.body.dataset.ready = '1';
     // proof mode: ?only=N shows a single physical page (used for proof screenshots)
     const m = location.search.match(/only=(\d+)/);
