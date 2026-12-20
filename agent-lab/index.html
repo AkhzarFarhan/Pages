@@ -379,6 +379,29 @@
     .task-meta > span:not(:last-child)::after { content: '·'; margin: 0 10px; color: var(--text-3); }
     .task-meta strong { color: var(--text); font-weight: 600; }
 
+    /* Re-works switcher (newest first) */
+    .reworks { margin-top: 22px; }
+    .reworks-label { font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .rev-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+    .rev-pill {
+      flex: 0 0 auto; max-width: 260px; min-width: 170px; text-align: left; cursor: pointer;
+      padding: 10px 13px; border-radius: var(--r-lg); border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-2); transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .rev-pill:hover { border-color: var(--border-strong); color: var(--text); }
+    .rev-pill.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); box-shadow: var(--shadow-sm); }
+    .rev-pill-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-3); white-space: nowrap; }
+    .rev-pill.active .rev-pill-top { color: var(--accent-text); }
+    .rev-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .rev-pill-title { margin-top: 3px; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--text); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .rev-pill-meta { margin-top: 2px; font-size: 11.5px; color: var(--text-3); }
+    .fgroup-rev { padding: 4px 10px 4px; margin-bottom: 4px; border-left: 2px solid var(--border-strong); }
+    .fgroup-rev.is-active { border-left-color: var(--accent); }
+    .fgroup-rev-when { font-size: 11px; font-weight: 650; color: var(--text-3); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .fgroup-rev.is-active .fgroup-rev-when { color: var(--accent-text); }
+    .fgroup-rev-title { font-size: 12px; font-weight: 550; color: var(--text-2); line-height: 1.3; margin-top: 1px; }
+    .sum-open-btn { margin-top: 12px; }
+
     /* Summary: what you asked, and the answer */
     .summary { margin-top: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-sm); overflow: hidden; }
     .sum-ask { padding: 18px 24px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
@@ -654,7 +677,7 @@
     .to-top:hover { color: var(--text); }
 
     /* ---------- Focus mode ---------- */
-    body.focus .rail, body.focus .summary, body.focus .task-head, body.focus .back, body.focus .section, body.focus .about { display: none !important; }
+    body.focus .rail, body.focus .summary, body.focus .reworks, body.focus .task-head, body.focus .back, body.focus .section, body.focus .about { display: none !important; }
     body.focus .task { grid-template-columns: minmax(0, 1fr); }
     body.focus .task-main { justify-self: center; max-width: 760px; }
     body.focus .doc { margin-top: 0; }
@@ -852,6 +875,7 @@
     let topic = 'all';
     let current = null;          // task on screen
     let docIdx = -1;             // open file in current.deliverables
+    let activeRevId = null;      // active rework/revision id in current.revisions
     let csvState = null;
     let currentView = null;
     let libraryScrollY = 0;
@@ -1474,6 +1498,16 @@
     // =====================================================================
     const TOPIC_COLORS = ['#6366F1', '#0EA5A4', '#F59E0B', '#EC4899', '#3B82F6', '#8B5CF6', '#10B981', '#F97316', '#EF4444', '#14B8A6', '#A855F7', '#84CC16', '#06B6D4', '#D946EF', '#64748B'];
 
+    function revKey(r) {
+      if (r.datetime) return r.datetime;
+      const t = r.time ? (r.time.length === 5 ? r.time + ':00' : r.time) : '00:00:00';
+      return `${r.date || '1970-01-01'}T${t}+05:30`;
+    }
+    function revOf(t, id) {
+      const revs = (t && t.revisions) || [];
+      if (!revs.length) return null;
+      return (id && revs.find((r) => r.id === id)) || revs[0];
+    }
     function prepareData() {
       const cats = [...new Set(tasks.map((t) => t.category || 'Other'))].sort();
       tasks.forEach((t) => {
@@ -1483,6 +1517,38 @@
           d._pretty = prettyName(d.name);
           d._text = (d.content || '').toLowerCase();
         });
+        // Normalize revisions to NEWEST FIRST and ensure id / datetime / files / primary_file exist
+        const revs = [...(t.revisions || [])].map((r, i) => {
+          const dt = revKey(r);
+          const id = r.id || `rev-${(r.date || '0').replace(/\D/g, '')}-${(r.time || String(i)).replace(/\D/g, '')}`;
+          return Object.assign({}, r, { id, datetime: dt, files: Array.isArray(r.files) ? r.files : [] });
+        });
+        revs.sort((a, b) => revKey(b).localeCompare(revKey(a)));
+        t.revisions = revs;
+        t.revision_count = revs.length || 1;
+        if (revs.length) {
+          t.latest_revision = revs[0];
+          const ds = t.deliverables || [];
+          revs.forEach((r) => {
+            if (!r.primary_file) {
+              const firstDoc = r.files.map((n) => ds.find((x) => x.name === n)).find((d) => d && d.is_readable && d.content && ['md', 'html', 'htm'].includes((d.extension || '').toLowerCase()));
+              const firstAny = r.files.map((n) => ds.find((x) => x.name === n)).find((d) => d && d.is_readable && d.content);
+              r.primary_file = (firstDoc || firstAny || {}).name || '';
+            }
+          });
+          // Backfill d.revision_id for any older cached payloads without it
+          const orig = revs.find((r) => r.kind === 'original') || revs[revs.length - 1];
+          ds.forEach((d) => {
+            if (!d.revision_id || !revs.some((r) => r.id === d.revision_id)) {
+              const hit = revs.find((r) => r.files.includes(d.name));
+              const owner = hit || orig;
+              d.revision_id = owner.id;
+              d.revision_datetime = owner.datetime;
+              d.revision_title = owner.title;
+              d.revision_kind = owner.kind;
+            }
+          });
+        }
         t._meta = [
           t.title, t.id, t.category, t.user_prompt, t.tldr, t.results_full, t.latest_key_findings,
           (t.tech_stack || []).join(' '), (t.objectives || []).join(' '),
@@ -1619,32 +1685,88 @@
         </header>`;
     }
 
-    function summaryHtml(t) {
-      const multi = (t.revision_count || 1) > 1;
-      const latest = multi ? t.latest_revision : null;
-      const ask = cleanPrompt((latest && latest.prompt) || t.user_prompt);
-      const answerMd = (latest && t.latest_key_findings) || t.results_summary || '';
-      const answerTitle = latest && t.latest_key_findings ? latest.title : '';
+    function reworksBarHtml(t) {
+      const revs = t.revisions || [];
+      if (revs.length <= 1) return '';
+      const ds = t.deliverables || [];
+      const active = revOf(t, activeRevId);
+      return `
+        <section class="reworks" id="reworks-bar" aria-label="Re-works and requests, newest first">
+          <div class="reworks-label">Re-works &amp; requests · newest first (${revs.length})</div>
+          <div class="rev-strip" role="tablist">${revs.map((r, i) => {
+            const isActive = active && r.id === active.id;
+            const isOrig = r.kind === 'original';
+            const ownedCount = ds.filter((d) => d.revision_id === r.id).length;
+            const fileCount = ownedCount || (r.files || []).length;
+            const badge = i === 0 ? '<span class="rev-pill-dot" title="Latest"></span>Latest' : (isOrig ? 'Original' : `Update ${revs.length - i}`);
+            return `
+              <button type="button" role="tab" aria-selected="${isActive ? 'true' : 'false'}" class="rev-pill${isActive ? ' active' : ''}" data-action="select-rev" data-rev-id="${escapeHtml(r.id)}">
+                <div class="rev-pill-top">${badge} · ${escapeHtml(fmtShort(r.date))}${r.time ? ` ${escapeHtml(String(r.time).slice(0, 5))}` : ''}</div>
+                <div class="rev-pill-title">${escapeHtml(r.title || (isOrig ? 'Original request' : 'Update'))}</div>
+                <div class="rev-pill-meta">${fileCount ? plural(fileCount, 'file') : 'Notes only'}</div>
+              </button>`;
+          }).join('')}</div>
+        </section>`;
+    }
+
+    function summaryHtml(t, rev) {
+      const revs = t.revisions || [];
+      const multi = revs.length > 1;
+      const active = rev || (multi ? revOf(t, activeRevId) : revs[0] || null);
+      const isLatest = !multi || (active && revs[0] && active.id === revs[0].id);
+      const isOrig = active && active.kind === 'original';
+      const ask = cleanPrompt((active && active.prompt) || (isOrig || !multi ? t.user_prompt : ''));
+      let answerMd = '';
+      let answerTitle = '';
+      if (multi && active) {
+        if (isLatest) {
+          answerMd = t.latest_key_findings || active.findings || t.results_summary || '';
+          answerTitle = active.title || '';
+        } else if (active.findings) {
+          answerMd = active.findings;
+          answerTitle = active.title || '';
+        } else if (isOrig && t.results_summary) {
+          answerMd = t.results_summary;
+          answerTitle = active.title || 'Original request';
+        } else {
+          answerMd = active.notes || 'No separate findings summary was recorded for this update.';
+          answerTitle = active.title || '';
+        }
+      } else {
+        answerMd = t.results_summary || '';
+      }
+      const askLabel = multi && active
+        ? (isLatest ? 'Your latest request' : (isOrig ? 'Your original request' : 'Request for this re-work'))
+        : 'Your request';
       const askHtml = ask ? `
         <div class="sum-ask">
-          <div class="eyebrow">${latest ? 'Your latest request' : 'Your request'}${latest ? `<span class="when">· ${escapeHtml(revisionWhen(latest))}</span>` : ''}</div>
+          <div class="eyebrow">${askLabel}${multi && active ? `<span class="when">· ${escapeHtml(revisionWhen(active))}</span>` : ''}</div>
           <div class="clamp" data-clamp="104"><div class="ask-text">${escapeHtml(ask)}</div></div>
         </div>` : '';
       let eyebrow = 'Answer';
-      if (latest) eyebrow = t.latest_key_findings ? '<span class="pill st-latest">Latest answer</span>' : `Answer<span class="when">· latest update ${escapeHtml(fmtDate(latest.date))}: ${escapeHtml(latest.title || '')}</span>`;
+      if (multi && active) {
+        if (isLatest) eyebrow = '<span class="pill st-latest">Latest answer</span>';
+        else if (isOrig) eyebrow = `<span class="pill st-current no-dot">Original</span><span class="when">· ${escapeHtml(revisionWhen(active))}</span>`;
+        else eyebrow = `<span class="pill st-earlier no-dot">Earlier re-work</span><span class="when">· ${escapeHtml(revisionWhen(active))}</span>`;
+      }
+      const openDocName = active && active.primary_file ? active.primary_file : '';
+      const ds = t.deliverables || [];
+      const openIdx = openDocName ? ds.findIndex((d) => d.name === openDocName) : -1;
+      const showOpenBtn = multi && openIdx >= 0 && openIdx !== docIdx;
       return `
-        <section class="summary" aria-label="Summary">
+        <section class="summary" id="task-summary" aria-label="Summary">
           ${askHtml}
           <div class="sum-answer">
             <div class="eyebrow">${eyebrow}</div>
             ${answerTitle ? `<h2 class="answer-title">${inlineMd(answerTitle)}</h2>` : ''}
             <div class="clamp" data-clamp="320"><div class="answer prose prose-sm">${renderMarkdown(answerMd, { base: 'task' })}</div></div>
+            ${showOpenBtn ? `<button type="button" class="btn sm sum-open-btn" data-action="open-doc" data-idx="${openIdx}">Open this re-work's report: ${escapeHtml(ds[openIdx]._pretty)} ${icon('i-arrow-right', 14)}</button>` : ''}
           </div>
         </section>`;
     }
 
     function historyHtml(t) {
-      const revs = [...(t.revisions || [])].reverse();
+      const revs = t.revisions || [];
       const ds = t.deliverables || [];
       return `
         <section class="section" aria-labelledby="hist-title">
@@ -1708,7 +1830,40 @@
 
     function filesHtml(t) {
       const ds = t.deliverables || [];
-      const multi = (t.revision_count || 1) > 1;
+      const revs = t.revisions || [];
+      if (revs.length > 1) {
+        const assigned = new Set();
+        const active = revOf(t, activeRevId);
+        let html = '';
+        revs.forEach((r, ri) => {
+          const idxs = [];
+          ds.forEach((d, i) => {
+            if (d.revision_id === r.id) { idxs.push(i); assigned.add(i); }
+          });
+          if (!idxs.length) return;
+          const isLatest = ri === 0;
+          const isActive = active && r.id === active.id;
+          const containsOpen = idxs.includes(docIdx);
+          const tag = isLatest ? ' · Latest' : (r.kind === 'original' ? ' · Original' : '');
+          const hdr = `
+            <div class="fgroup-rev${isActive ? ' is-active' : ''}">
+              <div class="fgroup-rev-when">${escapeHtml(revisionWhen(r))}${tag}</div>
+              <div class="fgroup-rev-title">${escapeHtml(r.title || (r.kind === 'original' ? 'Original request' : 'Update'))}</div>
+            </div>`;
+          const body = idxs.map((i) => fileBtn(ds[i], i)).join('');
+          if (revs.length > 3 && !isLatest && !isActive && !containsOpen) {
+            html += `<div class="fgroup"><details class="fold"><summary>${icon('i-chevron-right', 14)}${escapeHtml(fmtShort(r.date))}${r.time ? ` ${escapeHtml(String(r.time).slice(0, 5))}` : ''} · ${escapeHtml((r.title || 'Update').slice(0, 26))} (${idxs.length})</summary>${hdr}${body}</details></div>`;
+          } else {
+            html += `<div class="fgroup">${hdr}${body}</div>`;
+          }
+        });
+        const leftovers = [];
+        ds.forEach((d, i) => { if (!assigned.has(i)) leftovers.push(i); });
+        if (leftovers.length) {
+          html += `<div class="fgroup"><details class="fold"${leftovers.includes(docIdx) ? ' open' : ''}><summary>${icon('i-chevron-right', 14)}Other files (${leftovers.length})</summary>${leftovers.map((i) => fileBtn(ds[i], i)).join('')}</details></div>`;
+        }
+        return html;
+      }
       const g = { start: [], latest: [], current: [], old: [] };
       ds.forEach((d, i) => {
         const st = statusOf(d);
@@ -1716,8 +1871,8 @@
       });
       const label = {
         start: 'Start here',
-        latest: multi ? 'New in the latest update' : 'Latest',
-        current: multi ? 'Still current' : (g.start.length ? 'Also in this task' : 'Files')
+        latest: 'Latest',
+        current: g.start.length ? 'Also in this task' : 'Files'
       };
       let html = '';
       ['start', 'latest', 'current'].forEach((k) => {
@@ -1731,10 +1886,38 @@
       return html;
     }
 
+    function refreshRevisionUI() {
+      if (!current) return;
+      const bar = $('reworks-bar');
+      if (bar) bar.outerHTML = reworksBarHtml(current);
+      const sum = $('task-summary');
+      if (sum) {
+        sum.outerHTML = summaryHtml(current, revOf(current, activeRevId));
+        enhance($('task-summary'));
+        settleClamps($('task-summary'));
+      }
+      const railFiles = $('rail-files');
+      if (railFiles) railFiles.innerHTML = filesHtml(current);
+    }
+
+    function selectRevision(revId) {
+      if (!current) return;
+      const r = revOf(current, revId);
+      if (!r) return;
+      activeRevId = r.id;
+      const ds = current.deliverables || [];
+      const idx = r.primary_file ? ds.findIndex((d) => d.name === r.primary_file) : ds.findIndex((d) => d.revision_id === r.id);
+      if (idx >= 0 && idx !== docIdx) {
+        openDoc(idx, { scroll: false });
+      } else {
+        refreshRevisionUI();
+      }
+    }
+
     function renderRail() {
       const ds = current.deliverables || [];
       els.rail.innerHTML = `
-        <div class="rail-block"><div class="rail-label"><span>Files</span><span>${ds.length}</span></div><div id="rail-files">${filesHtml(current)}</div></div>
+        <div class="rail-block"><div class="rail-label"><span>Files by re-work</span><span>${ds.length}</span></div><div id="rail-files">${filesHtml(current)}</div></div>
         <div class="rail-block" id="toc-block" hidden><div class="rail-label"><span>On this page</span></div><nav class="toc" id="toc" aria-label="On this page"></nav></div>`;
     }
 
@@ -1743,21 +1926,24 @@
       window.__currentTask = t;
       docIdx = -1;
       const ds = t.deliverables || [];
-      els.main.innerHTML = headerHtml(t) + summaryHtml(t) + `
+      const revs = t.revisions || [];
+      const initialIdx = ds.length ? (docName ? ds.findIndex((d) => d.name === docName) : -1) : -1;
+      const startIdx = initialIdx >= 0 ? initialIdx : defaultDocIdx(t);
+      activeRevId = (ds[startIdx] && ds[startIdx].revision_id) || (revs[0] && revs[0].id) || null;
+      els.main.innerHTML = headerHtml(t) + reworksBarHtml(t) + summaryHtml(t, revOf(t, activeRevId)) + `
         <section class="doc" id="doc" aria-label="Document">
           <div class="doc-bar" id="doc-bar"></div>
           <div id="doc-notice"></div>
           <div class="doc-filter" id="doc-filter" hidden><input type="search" id="csv-filter" placeholder="Filter rows in this table" aria-label="Filter rows" autocomplete="off"></div>
           <div class="doc-body" id="doc-body"></div>
-        </section>` + ((t.revision_count || 1) > 1 ? historyHtml(t) : '') + aboutHtml(t);
+        </section>` + (revs.length > 1 ? historyHtml(t) : '') + aboutHtml(t);
       renderRail();
-      enhance(els.main.querySelector('.summary'));
+      enhance($('task-summary'));
       settleClamps(els.main);
       els.topbarTitle.textContent = t.title;
       document.title = `${t.title} · Agent Lab`;
       if (ds.length) {
-        const i = docName ? ds.findIndex((d) => d.name === docName) : -1;
-        openDoc(i >= 0 ? i : defaultDocIdx(t), { scroll: false });
+        openDoc(startIdx, { scroll: false });
       } else {
         $('doc').hidden = true;
       }
@@ -1952,9 +2138,14 @@
         const hits = prose && searchTokens.length ? markHits(prose) : 0;
         showHitBar(hits);
       }
-      // Rail and sheet
-      const railFiles = $('rail-files');
-      if (railFiles) railFiles.innerHTML = filesHtml(current);
+      // Rail, rework switcher/summary sync, and sheet
+      if (d.revision_id && d.revision_id !== activeRevId) {
+        activeRevId = d.revision_id;
+        refreshRevisionUI();
+      } else {
+        const railFiles = $('rail-files');
+        if (railFiles) railFiles.innerHTML = filesHtml(current);
+      }
       renderToc();
       closeSheet();
       // Keep the URL shareable without adding history entries
@@ -2271,6 +2462,11 @@
             const ds = current.deliverables || [];
             const i = a.dataset.idx !== undefined ? +a.dataset.idx : ds.findIndex((d) => d.name === a.dataset.name);
             if (i >= 0) openDoc(i, { scroll: 'force' });
+            break;
+          }
+          case 'select-rev': {
+            e.preventDefault();
+            if (a.dataset.revId) selectRevision(a.dataset.revId);
             break;
           }
           case 'files': openSheet(); break;
